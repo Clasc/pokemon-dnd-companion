@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ReferenceScreen from "./ReferenceScreen";
 
@@ -138,5 +138,36 @@ describe("ReferenceScreen — other sections", () => {
       "7",
       "1",
     ]);
+  });
+});
+
+describe("ReferenceScreen — hash deep-links", () => {
+  afterEach(() => {
+    window.location.hash = "";
+  });
+
+  it("opens the tab matching location.hash on mount and falls back to types otherwise", () => {
+    window.location.hash = "#statuses";
+    renderReference();
+    expect(screen.getByRole("button", { name: "Statuses" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Type Matchups" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("switches tab on hashchange and ignores unknown hashes", () => {
+    window.location.hash = "";
+    renderReference();
+    expect(screen.getByRole("button", { name: "Type Matchups" })).toHaveAttribute("aria-pressed", "true");
+
+    act(() => {
+      window.location.hash = "#xp";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(screen.getByRole("button", { name: "Level & XP" })).toHaveAttribute("aria-pressed", "true");
+
+    act(() => {
+      window.location.hash = "#not-a-section";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(screen.getByRole("button", { name: "Level & XP" })).toHaveAttribute("aria-pressed", "true");
   });
 });

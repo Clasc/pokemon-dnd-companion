@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { POKEMON_TYPES, TYPE_META } from "@/data/pokemonTypes";
 import { PRIMARY_CONDITIONS, STATUS_META, type ConditionKey } from "@/data/statuses";
 import type { PokemonType } from "@/types/pokemon";
@@ -26,8 +26,23 @@ const SECTIONS: Array<{ key: Section; label: string }> = [
   { key: "xp", label: "Level & XP" },
 ];
 
+function isSectionKey(value: string): value is Section {
+  return SECTIONS.some((s) => s.key === value);
+}
+
 export default function ReferenceScreen() {
   const [section, setSection] = useState<Section>("types");
+
+  // Support deep-links from Rules (e.g. /reference#statuses) without changing SSR default tab.
+  useEffect(() => {
+    const applyHash = () => {
+      const key = window.location.hash.replace(/^#/, "");
+      if (isSectionKey(key)) setSection(key);
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, []);
 
   return (
     <div className="mx-auto max-w-5xl px-3 pt-5 pb-12 sm:px-6 sm:pt-7">
@@ -57,10 +72,12 @@ export default function ReferenceScreen() {
         ))}
       </div>
 
-      {section === "types" ? <TypeMatchupsTool /> : null}
-      {section === "statuses" ? <StatusesSection /> : null}
-      {section === "abilities" ? <AbilitiesSection /> : null}
-      {section === "xp" ? <XpReferenceSection /> : null}
+      <div id={section} className="scroll-mt-32 sm:scroll-mt-20">
+        {section === "types" ? <TypeMatchupsTool /> : null}
+        {section === "statuses" ? <StatusesSection /> : null}
+        {section === "abilities" ? <AbilitiesSection /> : null}
+        {section === "xp" ? <XpReferenceSection /> : null}
+      </div>
     </div>
   );
 }

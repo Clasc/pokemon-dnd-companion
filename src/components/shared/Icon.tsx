@@ -22,6 +22,7 @@ export type IconName =
   | "heart"
   | "pokeball"
   | "book"
+  | "compass"
   | "bolt"
   | "search"
   | "alert"
@@ -67,6 +68,12 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   book: <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H11v17H6.5A1.5 1.5 0 0 0 5 21.5v-17Zm14 0A1.5 1.5 0 0 0 17.5 3H13v17h4.5a1.5 1.5 0 0 1 1.5 1.5v-17Z" />,
+  compass: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
+    </>
+  ),
   bolt: <path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z" />,
   search: <path d="m20 20-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />,
   alert: (

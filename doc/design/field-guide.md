@@ -247,12 +247,13 @@ Never introduce a second threshold set (such as 60/30). `getHpPercent` clamps to
 
 Source: `src/components/layout/TopBar.tsx` and `SaveMenu.tsx` (mounted in `src/app/layout.tsx` inside `ToastProvider`).
 
-- **Header:** `sticky top-0 z-30 border-b border-line bg-paper`. Inner row `mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6`. Slim (`h-14` = 56px), flat paper background, no blur or shadow.
-- **Left:** brand `<Link href="/">` (`aria-label="Field Guide — Session home"`) with a 28×28 inline SVG Pokéball mark (`surface` body, `ink` strokes, `accent` top hemisphere — uses `var(--color-*)` SVG paint values) and `Field Guide` wordmark (`font-display text-lg font-semibold tracking-tight`, hidden below `400px` width to leave room for controls).
-- **Center-right:** `<nav aria-label="Primary">` segmented pill control: `rounded-full border border-line bg-surface p-1`. Two `<Link>` items:
-  - `Session` → `/` (with `Icon name="pokeball"`), active when pathname is not `/reference`
-  - `Reference` → `/reference` (with `Icon name="book"`), active on `/reference`
-  - Active link: `bg-accent text-white` + `aria-current="page"`; inactive link: `text-ink-muted hover:text-ink`. Pill text `text-xs sm:text-sm font-semibold`.
+- **Header:** `sticky top-0 z-30 border-b border-line bg-paper`. Inner container is responsive pure CSS (no `useMediaQuery`, **one** `<nav>`): CSS grid `grid-cols-[1fr_auto]` two rows on `<640px` (brand + SaveMenu row 1, full-width `<nav>` row 2) switching to `sm:flex sm:h-14 sm:items-center sm:gap-1.5 sm:px-6` slim (`h-14` = 56px) single row at `≥640px`. Flat paper background, no blur or shadow.
+- **Left:** brand `<Link href="/">` (`aria-label="Field Guide — Session home"`) with a 28×28 inline SVG Pokéball mark (`surface` body, `ink` strokes, `accent` top hemisphere — uses `var(--color-*)` SVG paint values) and `Field Guide` wordmark (`font-display text-lg font-semibold tracking-tight`, hidden below `400px` width).
+- **Center-right:** single `<nav aria-label="Primary">` segmented pill control (`rounded-full border border-line bg-surface p-1`, `sm:ml-auto` on desktop so brand sits far left and nav+SaveMenu sit right). Three `<Link>` items:
+  - `Session` → `/` (with `Icon name="pokeball"`), active only when `pathname === "/"`
+  - `Reference` → `/reference` (with `Icon name="book"`), active on `/reference*` (`pathname.startsWith("/reference")`)
+  - `Rules` → `/rules` (with `Icon name="compass"`), active on `/rules*`
+  - Active link: `bg-accent text-white` + `aria-current="page"`; inactive link: `text-ink-muted hover:text-ink`. On mobile links share width (`flex-1`, `min-h-11` = 44px touch height) centered inside the full-width row; on `sm:` compact `px-3.5 py-1.5 text-sm`. Zero horizontal overflow down to 320px.
 - **Far right:** `SaveMenu` — `IconButton label="Save and data options" variant="ghost" size="md"` with `dots` icon (`aria-haspopup="menu"`, `aria-expanded`). Menu panel is a `role="menu"` popover (`bg-surface border border-line rounded-2xl shadow-pop`, keyboard ArrowUp/ArrowDown cycling and Escape/outside-click close) containing:
   - `Export save (.json)` (`download` icon)
   - `Import save…` (`upload` icon; opens hidden file input → `parseSaveText` → preview confirm `Sheet`)
@@ -529,6 +530,17 @@ Source: `src/features/reference/ReferenceScreen.tsx`, helpers in `src/utils/type
 
 ---
 
+## Rules Screen (/rules)
+
+Added 2026-12-28 (user-requested tabletop house rulebook; revised per user feedback to be a **pure tabletop rules guide**, not an app tutorial). Source: `src/app/rules/page.tsx` → `src/features/rules/RulesScreen.tsx`.
+
+- **Purpose vs `/reference`:** `/reference` provides numeric lookup calculators; `/rules` is a **rulebook for applying Pokémon house rules onto standard D&D 5e**. It must contain **no app-operation instructions** ("tap X", "button opens sheet", "toast") — rules are written for play at the table with physical dice and the DM. Content is grounded in §10 (Appendix A including §10.5 user-confirmed rulings), `STATUS_META.summary`, `ABILITY_ROLE`, `src/utils/xp.ts`, and verbatim sample move data (`Thunderbolt`, `Sleep Powder`).
+- **Structure:** eyebrow badge + h1 (`Pokémon + D&D House Rules`) + 4 pillar chips + `<nav aria-label="Rules chapters">` anchor pills to 7 `<section>` chapters (`overview`, `party`, `attacks`, `types`, `statuses`, `progression`, `economy`) with `scroll-mt-32 sm:scroll-mt-20` so headings clear the sticky TopBar. Chapter 1 opens with a **D&D baseline vs house override** comparison table. Each chapter uses an uppercase accent micro-eyebrow, `font-display` h2, `Callout`/`MiniCard` blocks, and token chips.
+- **Reference hash deep-links:** `ReferenceScreen` keeps SSR initial tab `"types"` and applies valid `window.location.hash` (`#types`, `#statuses`, `#abilities`, `#xp`) on mount and on `hashchange`, wrapping the active panel in `<div id={section} className="scroll-mt-32 sm:scroll-mt-20">` (supported for shared links).
+- **Tokens & styling:** `@theme` surface/paper/ink/line tokens only; `STATUS_META` pills pair `meta.bg` with `meta.text` via inline `style`; numbers use `tabular`. Legacy `/rulebook` redirects to `/rules`.
+
+---
+
 ## 9. Motion and Reduced Motion
 
 Defined in `src/app/globals.css`:
@@ -638,6 +650,16 @@ Rules preserved and adapted cleanly:
   - Clamped to integer `0..999,999,999` (`setPokedollars` / `normalizeTrainer`): **can reach 0** (stays `0`, never negative, never removed from trainer), no artificial low ceiling.
   - Displayed with locale thousands separators (`formatCompactNumber` — e.g. `6,400`).
   - Updated via **Spend** and **Add money** delta buttons (`MoneySheet` takes a positive whole amount ≥ 1; invalid/zero/empty amounts show inline error `"Enter an amount of at least 1."` without mutating state) — refined from the old absolute-value-only edit field so players never do mental arithmetic during shopping.
+
+### 10.5 User-confirmed tabletop combat & economy rulings (2026-12-28)
+
+Confirmed directly by the user when writing the `/rules` tabletop rulebook (previously unwritten table rulings):
+
+1. **Move Bonus is a to-hit bonus:** `Move Bonus` is added to the **d20 attack roll to hit** (not extra damage). It can be negative.
+2. **Attack roll & natural triggers:** Pokémon attacks roll `d20 + ability modifier + proficiency bonus + Move Bonus` against target **AC**. **Natural-roll trigger brackets** (e.g. `"Paralyze on 20"`, `"Flinch on a natural 19+"`) read the **unmodified natural d20 face**, never the modified total. Support moves may omit a damage die and use a save/effect trigger string (e.g. sample `"Sleep Powder"`: no die, Move Bonus `+3`, `"Asleep on 16+ Con save fail"`). Each use costs 1 PP hit or miss.
+3. **PP recovery & Poké Centers:** PP recovers in full on a **long rest**, and additionally at a **Poké Center** — Poké Center PP restoration costs **50 Pokédollars (PD) per Pokémon** (`50 × party size`: 50 PD for 1, 200 PD for 4, 300 PD for 6).
+4. **Active party size:** each Trainer has **1 active Pokémon on the battlefield** at a time (max party size 6); others are benched. Switching active Pokémon on your turn costs an **Action**; when one faints, a benched replacement can be sent out.
+5. **Level-up growth:** level-ups never auto-scale HP/AC/abilities — **the DM (or campaign growth table outside the app) sets new Max HP and ability scores** per level and players record them manually.
 
 ---
 

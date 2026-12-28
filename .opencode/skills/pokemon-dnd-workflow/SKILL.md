@@ -68,8 +68,8 @@ src/
 
 ### Routes & navigation rules
 
-- **Only 2 routes:** `/` (Session) and `/reference` (Reference). `next.config.ts` redirects legacy `/dashboard`, `/trainer`, `/pokemon`, `/pokemon/:path*` → `/` and `/rulebook` → `/reference`.
-- **Do not add play-editing routes** (`/pokemon/new`, `/pokemon/[id]/edit`, etc.) or sidebars/bottom tab bars. In-session editing always opens a `Sheet`. Global chrome changes belong in `src/components/layout/TopBar.tsx` (`Session | Reference` segmented `<Link>`s in `<nav aria-label="Primary">`, `aria-current="page"` on the active link).
+- **3 routes:** `/` (Session), `/reference` (Reference lookups), and `/rules` (guided homebrew rulebook). `next.config.ts` redirects legacy `/dashboard`, `/trainer`, `/pokemon`, `/pokemon/:path*` → `/` and `/rulebook` → `/rules`.
+- **Do not add play-editing routes** (`/pokemon/new`, `/pokemon/[id]/edit`, etc.) or sidebars/bottom tab bars. In-session editing always opens a `Sheet`. Global chrome changes belong in `src/components/layout/TopBar.tsx` (`Session | Reference | Rules` segmented `<Link>`s in one `<nav aria-label="Primary">`, `aria-current="page"` on the active route's link, responsive CSS-only two-row mobile / single-row `sm:` layout).
 - Client components using hooks/store/portals start with `"use client"`. Prefer named exports for components/primitives (`SessionScreen` and `ReferenceScreen` are default exports via page wrappers).
 
 ---

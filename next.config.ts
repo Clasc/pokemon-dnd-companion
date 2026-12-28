@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
       { source: "/trainer", destination: "/", permanent: true },
       { source: "/pokemon", destination: "/", permanent: true },
       { source: "/pokemon/:path*", destination: "/", permanent: true },
-      { source: "/rulebook", destination: "/reference", permanent: true },
+      { source: "/rulebook", destination: "/rules", permanent: true },
     ];
   },
 };

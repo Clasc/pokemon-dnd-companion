@@ -56,7 +56,7 @@ Protects the warm light editorial **Trainer's Field Guide** design system.
 - **Bar is read-only:** `<Bar>` (`ui/Bar`) is a pure `role="progressbar"`. HP changes happen via `−`/`+` buttons and numeric inputs — never drag sliders.
 - **Attacks:** 2×2 grid of occupied moves + at most ONE `+ Add attack` ghost button (hidden at 4). Each tile = two **sibling** buttons (main PP button + edit sliders button) inside a wrapper `div`. Tap spends 1 PP when `currentPp > 0` and not fainted; at 0 PP tap opens `AttackSheet` (with **Restore PP to max**); main PP button is disabled when fainted while edit stays available. Editing never refills PP.
 - **Combobox for suggestion inputs:** species/move/item search uses `<Combobox>` inside `<Field>` from `@/components/shared/ui/Field` — keyboard accessible (`role="combobox"`/`listbox`/`option`), free-text names allowed, and Save/Cancel **never** disabled by network/loading state. Inline errors use `role="alert"` — never `window.alert`.
-- **Chrome:** slim sticky `TopBar` only (`Session | Reference` links + `SaveMenu`) — no sidebar, no bottom tab bar. Cards keep the fixed 6-section vertical anatomy in `field-guide.md` §5.3.
+- **Chrome:** sticky `TopBar` only (`Session | Reference | Rules` links in one `<nav>` + `SaveMenu`, responsive CSS layout with no horizontal overflow down to 320px) — no sidebar, no bottom tab bar. Cards keep the fixed 6-section vertical anatomy in `field-guide.md` §5.3.
 
 ## 3. Accessibility & Contrast (WCAG AA ≥4.5:1)
 

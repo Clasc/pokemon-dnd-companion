@@ -8,12 +8,13 @@ Operational guide for AI agents working on **Pokémon D&D Companion — Trainer'
 
 Player-focused, local-first tabletop ledger for a homebrew **Pokémon + D&D** campaign: one Trainer, a party of up to **6** Pokémon (max **4** attacks each), HP/PP/XP/AC/status tracking, Pokédollars & bag, and fast table reference lookups. Local browser persistence only — no backend, accounts, or DM mode.
 
-- **Routes (only 2):**
+- **Routes (3):**
   - `/` → `src/app/page.tsx` → `SessionScreen` (`src/features/session/SessionScreen.tsx`)
-  - `/reference` → `src/app/reference/page.tsx` → `ReferenceScreen` (`src/features/reference/ReferenceScreen.tsx`)
-  - Legacy redirects in `next.config.ts`: `/dashboard`, `/trainer`, `/pokemon`, `/pokemon/:path*` → `/`; `/rulebook` → `/reference`.
-- **All play editing happens in `Sheet` overlays** on `/` — never navigate away mid-session to edit.
-- **App chrome:** slim sticky `TopBar` (`src/components/layout/TopBar.tsx`) with brand link, `Session | Reference` segmented links, and `SaveMenu` on the right. **No sidebar, no bottom tab bar.** `<ToastProvider>` wraps the app in `src/app/layout.tsx`.
+  - `/reference` → `src/app/reference/page.tsx` → `ReferenceScreen` (`src/features/reference/ReferenceScreen.tsx` — fast lookups; supports `#types`, `#statuses`, `#abilities`, `#xp` hash deep-links)
+  - `/rules` → `src/app/rules/page.tsx` → `RulesScreen` (`src/features/rules/RulesScreen.tsx` — **pure tabletop house-rulebook** teaching how to apply the Pokémon house rules onto standard D&D 5e at the table — never app-usage/tap instructions)
+  - Legacy redirects in `next.config.ts`: `/dashboard`, `/trainer`, `/pokemon`, `/pokemon/:path*` → `/`; `/rulebook` → `/rules`.
+- **All play editing happens in `Sheet` overlays** on `/` — never navigate away mid-session to edit. Reference and Rules are read-only lookup/guide pages.
+- **App chrome:** sticky `TopBar` (`src/components/layout/TopBar.tsx`) with brand link, `Session | Reference | Rules` segmented links in one `<nav aria-label="Primary">` (two CSS rows on `<640px` — brand+SaveMenu row then full-width nav — and a slim `h-14` inline row at `≥640px`), and `SaveMenu` on the right. Each link sets `aria-current="page"` only for its own route. **No sidebar, no bottom tab bar.** `<ToastProvider>` wraps the app in `src/app/layout.tsx`.
 
 ---
 
@@ -49,7 +50,7 @@ Jest config lives in **`jest.config.js`** (plain JS, `next/jest` SWC transform �
 
 ```
 src/
-  app/                      # layout.tsx (fonts, ToastProvider, TopBar), globals.css (@theme), page.tsx (/), reference/page.tsx
+  app/                      # layout.tsx (fonts, ToastProvider, TopBar), globals.css (@theme), page.tsx (/), reference/page.tsx, rules/page.tsx
   components/
     layout/                 # TopBar, SaveMenu (export/import/sample/reset)
     shared/                 # Icon.tsx, TypeBadge.tsx, Toast/, ui/{Sheet,Combobox,Button,IconButton,Field,Bar,Sprite}
@@ -58,6 +59,7 @@ src/
     sheets/                 # HpSheet, XpSheet, StatusSheet, AttackSheet, PokemonSheet, TrainerSheet, MoneySheet, BagSheet
                             # (each in components/<Name>/index.tsx, re-exported from sheets/index.ts barrel)
     reference/              # ReferenceScreen (type matchups, statuses, abilities & AC, level & XP)
+    rules/                  # RulesScreen (guided homebrew rulebook at /rules)
   store/                    # index.ts (useAppStore), migrate.ts (v2 migration), useHasHydrated.ts
   lib/                      # pokeapi.ts (SWR cache + PokeAPI), useResourceList.ts, backup.ts (JSON export/import)
   data/                     # pokemonTypes.ts (TYPE_META), statuses.ts (STATUS_META), typeChart.ts, sampleSave.ts

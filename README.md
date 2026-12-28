@@ -44,7 +44,8 @@ npm run dev
 
 Open **http://localhost:3000**:
 - `/` — **Session** (create your Trainer, or click *Explore with a sample party* to try every flow immediately)
-- `/reference` — **Reference**
+- `/reference` — **Reference** (type matchups, status summaries, ability/AC calculator, XP & proficiency tables)
+- `/rules` — **Rules** (step-by-step homebrew guide explaining how to play the house rules at the table and in the app)
 
 For a production build:
 
@@ -71,9 +72,10 @@ npm start
 | Route | Entry point | Purpose |
 |---|---|---|
 | `/` | `src/app/page.tsx` → `src/features/session/SessionScreen.tsx` | Session ledger — trainer, party cards, bag, money, and all play sheets |
-| `/reference` | `src/app/reference/page.tsx` → `src/features/reference/ReferenceScreen.tsx` | Offline rule & type matchup reference |
+| `/reference` | `src/app/reference/page.tsx` → `src/features/reference/ReferenceScreen.tsx` | Fast lookup reference (supports `#types`, `#statuses`, `#abilities`, `#xp` hash links) |
+| `/rules` | `src/app/rules/page.tsx` → `src/features/rules/RulesScreen.tsx` | Guided homebrew rulebook — teaches how to play the house rules step by step |
 
-Old URLs still work and redirect automatically (configured in `next.config.ts`): `/dashboard`, `/trainer`, `/pokemon`, and `/pokemon/*` redirect to `/`, and `/rulebook` redirects to `/reference`.
+Old URLs still work and redirect automatically (configured in `next.config.ts`): `/dashboard`, `/trainer`, `/pokemon`, and `/pokemon/*` redirect to `/`, and `/rulebook` redirects to `/rules`.
 
 ## Everyday Table Flows
 
@@ -141,7 +143,7 @@ Old URLs still work and redirect automatically (configured in `next.config.ts`):
 ├── jest.setup.ts             # jest-dom, real localStorage reset, deterministic UUID, store reset
 ├── tsconfig.json             # TypeScript strict config + "@/*" alias
 └── src/
-    ├── app/                  # / and /reference pages, layout (fonts, TopBar, ToastProvider), globals.css
+    ├── app/                  # /, /reference, and /rules pages, layout (fonts, TopBar, ToastProvider), globals.css
     ├── components/
     │   ├── layout/           # TopBar, SaveMenu
     │   └── shared/           # Icon, TypeBadge/TypeIcon, Toast, and ui/ primitives:

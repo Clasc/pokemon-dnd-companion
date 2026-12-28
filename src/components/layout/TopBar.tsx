@@ -3,20 +3,30 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/utils/cn";
-import { Icon } from "@/components/shared/Icon";
+import { Icon, type IconName } from "@/components/shared/Icon";
 import { SaveMenu } from "./SaveMenu";
+
+const NAV_ITEMS: Array<{ href: string; label: string; icon: IconName }> = [
+  { href: "/", label: "Session", icon: "pokeball" },
+  { href: "/reference", label: "Reference", icon: "book" },
+  { href: "/rules", label: "Rules", icon: "compass" },
+];
 
 export function TopBar() {
   const pathname = usePathname();
-  const isReference = pathname?.startsWith("/reference") ?? false;
+
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return Boolean(pathname?.startsWith(href));
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
+      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-2 gap-y-2 px-3 py-2.5 sm:flex sm:h-14 sm:items-center sm:justify-start sm:gap-1.5 sm:px-6 sm:py-0">
         <Link
           href="/"
           aria-label="Field Guide — Session home"
-          className="flex shrink-0 items-center gap-2 rounded-lg text-ink"
+          className="col-start-1 row-start-1 flex shrink-0 items-center gap-2 rounded-lg text-ink sm:order-none"
         >
           <svg viewBox="0 0 32 32" width={28} height={28} aria-hidden="true" className="shrink-0">
             <rect width="32" height="32" rx="8" fill="var(--color-surface)" stroke="var(--color-line)" />
@@ -30,36 +40,32 @@ export function TopBar() {
           </span>
         </Link>
 
-        <div className="flex items-center gap-1.5">
-          <nav
-            aria-label="Primary"
-            className="flex items-center rounded-full border border-line bg-surface p-1"
-          >
-            <Link
-              href="/"
-              aria-current={!isReference ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm",
-                !isReference ? "bg-accent text-white" : "text-ink-muted hover:text-ink",
-              )}
-            >
-              <Icon name="pokeball" size={15} />
-              Session
-            </Link>
-            <Link
-              href="/reference"
-              aria-current={isReference ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm",
-                isReference ? "bg-accent text-white" : "text-ink-muted hover:text-ink",
-              )}
-            >
-              <Icon name="book" size={15} />
-              Reference
-            </Link>
-          </nav>
+        <div className="col-start-2 row-start-1 justify-self-end sm:order-last">
           <SaveMenu />
         </div>
+
+        <nav
+          aria-label="Primary"
+          className="col-span-2 row-start-2 flex items-center gap-1 rounded-full border border-line bg-surface p-1 sm:order-none sm:col-span-1 sm:row-auto sm:ml-auto"
+        >
+          {NAV_ITEMS.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-0 sm:flex-initial sm:px-3.5 sm:py-1.5 sm:text-sm",
+                  active ? "bg-accent text-white" : "text-ink-muted hover:text-ink",
+                )}
+              >
+                <Icon name={item.icon} size={15} />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
     </header>
   );
