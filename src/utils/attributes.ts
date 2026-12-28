@@ -1,6 +1,7 @@
-import { Attributes } from "@/types/pokemon";
+import type { AbilityKey, AbilityScores } from "@/types/ability";
+import { toInt } from "./number";
 
-export const ATTRIBUTE_NAMES: (keyof Attributes)[] = [
+export const ABILITY_KEYS: AbilityKey[] = [
   "strength",
   "dexterity",
   "constitution",
@@ -9,7 +10,7 @@ export const ATTRIBUTE_NAMES: (keyof Attributes)[] = [
   "charisma",
 ];
 
-const SHORT_NAMES: Record<keyof Attributes, string> = {
+export const ABILITY_SHORT: Record<AbilityKey, string> = {
   strength: "STR",
   dexterity: "DEX",
   constitution: "CON",
@@ -18,7 +19,7 @@ const SHORT_NAMES: Record<keyof Attributes, string> = {
   charisma: "CHA",
 };
 
-const DISPLAY_NAMES: Record<keyof Attributes, string> = {
+export const ABILITY_LABEL: Record<AbilityKey, string> = {
   strength: "Strength",
   dexterity: "Dexterity",
   constitution: "Constitution",
@@ -27,23 +28,47 @@ const DISPLAY_NAMES: Record<keyof Attributes, string> = {
   charisma: "Charisma",
 };
 
-export function getAttributeShortName(attr: keyof Attributes): string {
-  return SHORT_NAMES[attr];
-}
-
-export function getAttributeDisplayName(attr: keyof Attributes): string {
-  return DISPLAY_NAMES[attr];
-}
+export const ABILITY_ROLE: Record<AbilityKey, string> = {
+  strength: "Physical power & melee attack",
+  dexterity: "Agility, reflexes & AC",
+  constitution: "Endurance & toughness",
+  intelligence: "Reasoning & special attacks",
+  wisdom: "Perception & special defense",
+  charisma: "Presence & persuasion",
+};
 
 export function getAttributeModifier(score: number): number {
-  return Math.floor((score - 10) / 2);
+  return Math.floor((toInt(score, 10, 1, 30) - 10) / 2);
 }
 
-export function formatModifier(modifier: number): string {
-  return modifier >= 0 ? `+${modifier}` : `${modifier}`;
+export function formatModifier(score: number): string {
+  const mod = getAttributeModifier(score);
+  return mod >= 0 ? `+${mod}` : `${mod}`;
 }
 
-/** Default D&D unarmored AC: 10 + DEX modifier */
 export function calculateDefaultAC(dexterity: number): number {
-  return 10 + Math.floor((dexterity - 10) / 2);
+  return Math.max(0, 10 + getAttributeModifier(dexterity));
+}
+
+export function defaultAbilities(value = 10): AbilityScores {
+  return {
+    strength: value,
+    dexterity: value,
+    constitution: value,
+    intelligence: value,
+    wisdom: value,
+    charisma: value,
+  };
+}
+
+export function normalizeAttributes(raw: unknown): AbilityScores {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return {
+    strength: toInt(r.strength, 10, 1, 30),
+    dexterity: toInt(r.dexterity, 10, 1, 30),
+    constitution: toInt(r.constitution, 10, 1, 30),
+    intelligence: toInt(r.intelligence, 10, 1, 30),
+    wisdom: toInt(r.wisdom, 10, 1, 30),
+    charisma: toInt(r.charisma, 10, 1, 30),
+  };
 }

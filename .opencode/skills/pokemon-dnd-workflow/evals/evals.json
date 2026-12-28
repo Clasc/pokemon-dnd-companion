@@ -3,20 +3,20 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "Add a /inventory route that shows a simple page with the heading 'Inventory' and a paragraph 'Coming soon.' Then add a nav link for it in the sidebar.",
-      "expected_output": "New route at src/app/inventory/page.tsx, nav link added to Navigation component",
+      "prompt": "Add a new 'Proficiency' reference section to the Reference screen in src/features/reference/ReferenceScreen.tsx that displays an accessible heading 'Proficiency bonus' and a short explanation of the formula 2 + floor((level - 1) / 4). Style it with Field Guide design tokens (@/components/shared primitives or @theme utilities) and wire it into the existing Reference section switcher. Do NOT create a new top-level route or a sidebar/navigation link.",
+      "expected_output": "ReferenceScreen.tsx Section union and SECTIONS array extended with a new key and pill (aria-pressed), conditional section rendering with semantic heading and Field Guide @theme tokens (bg-surface, text-ink, text-ink-muted, border-line, tabular numbers); no new route page and no sidebar or TopBar nav link added",
       "files": []
     },
     {
       "id": 2,
-      "prompt": "Migrate the hardcoded colors in src/features/pokemon/components/AttackCard/index.tsx to use the project's design system tokens (bg-interactive, bg-surface, ring-interactive, etc.) instead of hardcoded hex values like #EE5D20 and #222222.",
-      "expected_output": "AttackCard/index.tsx updated with design system utilities, no hardcoded interactive/surface colors",
+      "prompt": "Create a small reusable 'PartyFullNotice' banner component in src/features/session/components/PartyFullNotice/index.tsx that shows a soft surface card with title 'Party full', muted helper text 'Your party has 6 Pokémon. Remove one before adding another.', and a vermilion primary button labeled 'View party'. Use Field Guide tokens (bg-surface, bg-surface-subtle, text-ink, text-ink-muted, border-line, or the shared Button component) instead of hardcoded hex values or legacy tokens like bg-interactive. Include a co-located index.test.tsx.",
+      "expected_output": "PartyFullNotice/index.tsx using Field Guide @theme utilities or shared Button (no bg-interactive, text-primary, or bg-[#...] classes, no emoji icons) and index.test.tsx querying by role with real store/testing-library conventions",
       "files": []
     },
     {
       "id": 3,
-      "prompt": "Create a reusable Modal component in src/components/shared/Modal/ that renders its children in an overlay with a close button. Include a co-located test file at Modal/index.test.tsx that covers rendering, opening, and closing behavior.",
-      "expected_output": "Modal/index.tsx and Modal/index.test.tsx following project conventions",
+      "prompt": "Create a 'RenameTrainerSheet' component in src/features/sheets/components/RenameTrainerSheet/index.tsx that lets the user edit the trainer name in a labeled text input and Save or Cancel. Use the shared Sheet overlay from @/components/shared/ui/Sheet (do NOT create a custom Modal with its own portal, Escape listener, or scroll-lock code) with a sticky footer Cancel + Save trainer submit button wired via form={formId}. Validate non-empty trimmed input with an inline role='alert' error and focus the field on error (never window.alert). Export it from src/features/sheets/index.ts and write a co-located index.test.tsx covering opening, validation error, saving to the real store, and closing via Escape.",
+      "expected_output": "RenameTrainerSheet/index.tsx using shared Sheet (open, onClose, title, footer props), Field for label/error wiring, <form id={formId} noValidate> in body and <Button type='submit' form={formId}> in footer, updateTrainer store action, barrel export in src/features/sheets/index.ts; co-located test using real useAppStore (never mocked), ToastProvider if useToast is used, and inline role='alert' assertions",
       "files": []
     }
   ]

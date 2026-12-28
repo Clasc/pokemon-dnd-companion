@@ -1,362 +1,180 @@
-# Pokémon & D&D Companion App
+# Field Guide — Pokémon D&D Companion
 
-A mobile‑first Single Page Application (SPA) that helps players manage a hybrid Dungeons & Dragons + Pokémon tabletop experience. It streamlines trainer creation, Pokémon team tracking, stats, health, experience, and status conditions—all persisted locally in the browser for fast, offline-friendly play. The current implementation is intentionally player-focused (not a DM tool yet).
+A warm, local-first tabletop ledger for playing **Pokémon + Dungeons & Dragons** at the same table. Built for players (not DMs): track your Trainer, a party of up to 6 Pokémon, HP, PP, XP, Armor Class, status conditions, Pokédollars, and your Bag — with fast dual-type matchup and rules lookups one tap away.
 
----
-
-## Table of Contents
-1. [Overview](#1-overview)
-2. [Core Features](#2-core-features-current-implementation)
-3. [Tech Stack](#3-tech-stack)
-4. [Application Architecture](#4-application-architecture)
-5. [State & Data Model](#5-state--data-model)
-6. [UI / UX & Design System](#6-ui--ux--design-system)
-7. [Performance Characteristics](#7-performance-characteristics)
-8. [Project Structure](#8-project-structure)
-9. [Naming Conventions](#9-naming-conventions)
-10. [Testing](#10-testing)
-11. [Getting Started](#11-getting-started)
-12. [Development Scripts](#12-development-scripts)
-13. [Roadmap / Future Scope](#13-roadmap--future-scope)
-14. [Contributing](#14-contributing)
-15. [License / Usage](#15-license--usage)
+Everything lives in your browser. No account, no server database, no page reloads mid-session.
 
 ---
 
-## 1. Overview
+## Why Trainer's Field Guide?
 
-This project provides a tactical, mobile-first Session Dashboard to:
-- Create and manage a single Trainer profile
-- Build and maintain a Pokémon team (up to 6)
-- Track dual typing, attributes, HP, XP, levels, and status effects
-- Persist progress automatically with no signup required
+The interface is designed like a well-made field journal: warm paper, crisp ink text, editorial serif headings, and monospace numbers that never jitter while you tap. Instead of juggling pages during combat, you stay on **Session** and adjust stats in quick sheets — or tap once right on the card.
 
-It is optimized for touch devices (phones & tablets) while remaining usable on desktop.
+## Features
 
----
+- **Trainer cover strip** — Monogram avatar, name, class & level, party **portrait pips** ringed by HP tier color (tap a pip to jump to and highlight that card), three big tap targets for **HP**, **Pokédollars**, and **Bag**, and your six D&D ability modifiers (`STR`–`CHA`) at a glance.
+- **Party cards built for 1-tap play** — Cards lay out cleanly at 1 column on phones, 2 on tablets/small laptops, and 3 on wide screens:
+  - Inline **`−` / `+` HP steppers** for ±1 HP without opening anything, plus a tappable HP readout for chunk damage/healing or exact values.
+  - Full-width **XP bar button** (`n³` Medium Fast curve) with automatic level-ups up to Lv 100 and an **Adjust stats** toast shortcut.
+  - One generous **status button** with color-coded condition chips.
+  - Read-only **AC + six ability modifiers** row.
+  - **2×2 attack grid** of your actual moves — tap an attack to spend 1 PP, or open its sheet from the sliders button. At most one dashed `+ Add attack` slot appears (no grid of empty boxes).
+- **Smart homebrew attacks & PP** — Each move tracks PP, Action vs Bonus Action cost, **Move Bonus** (can be negative), homebrew damage dice (**d4, d6, or d10**), a **special effect on d20** reminder (e.g. *Flinch on 19+*), and a short note. At **0 PP**, tapping the move opens its Attack sheet with a 1-tap **Restore PP to max** button rather than leaving you with a dead button. Editing fields never refills PP. A Party-level **Restore PP** button refills the whole party with **Undo**.
+- **Statuses that behave like your table** — Six mutually exclusive primary conditions (*Burned, Poisoned, Badly Poisoned, Paralyzed, Frozen, Asleep*) plus independent **Confused** and **Flinching** toggles. No naggy turn timers. **Fainted** is simply 0 HP: reaching 0 clears conditions, and healing above 0 revives cleanly (with one-tap 50% or full revive buttons in the HP sheet).
+- **Homebrew-friendly Pokémon sheets** — Search species, moves, and items from PokéAPI or **type your own custom names** anytime. Species lookup only fills species name, types, and sprite — it never overwrites your HP, abilities, level, AC, or attacks. New Pokémon start at full HP, AC defaults to `10 + DEX` (auto-synced until you override it), and Edit mode includes a live moves manager with reorder and remove-with-Undo.
+- **Bag & Pokédollars without mental math** — Items stack automatically by name with `−`/`+` steppers and remove-with-Undo, plus optional reminder notes. Pokédollars uses **Spend** / **Add money** delta buttons with Undo so you never do subtraction in your head.
+- **Reference page (`/reference`)**
+  - **Type Matchups:** Defending (1–2 types → `4×`, `2×`, `½×`, `¼×`, `0×`, `1×`) and Attacking (1 type → `2×`, `½×`, `0×`, `1×`), grouped with `1×` neutral clutter hidden by default.
+  - **Statuses:** Homebrew campaign reminders in plain language.
+  - **Abilities & AC:** Score → modifier and AC calculator plus the full 1–30 score table.
+  - **Level & XP:** D&D proficiency bonus tiers and the Medium Fast `n³` XP table.
+- **Save safety & Undo** — Automatic local saves, JSON export/import with strict validation and a preview confirm sheet, an optional sample party to explore with, Undo toasts on removals and bulk changes, and automatic migration that keeps older saved parties working.
 
-## 2. Core Features (Current Implementation)
+## Quick Start
 
-### Trainer Management
-- Editable trainer name, level, class
-- Full D&D attribute block (STR / DEX / CON / INT / WIS / CHA)
-- HP tracking with visual bar + interactive +/- adjustments
-- Onboarding flow that enforces initial trainer creation
-- Modal editing with validation
+**Prerequisites:** Node.js (`.nvmrc` pins `v24.6.0`; Node 26 also works) and npm.
 
-### Pokémon Team
-- Team roster (up to 6 slots) with empty-state guidance
-- Quick team aggregate stats (total levels, total HP, average health)
-- Creation modal with comprehensive fields
-- Edit & delete actions with confirmation
-
-### Individual Pokémon Profiles
-- Species + nickname
-- Dual-type system (18 types)
-- Level (1–100) with XP tracking & progress visualization
-- Current / Max HP with bar animations
-- Status conditions (with duration tracking)
-- D&D-style attribute chips
-- Type badges with emoji-based iconography
-- Smooth animated progress bars
-
-### Editing Experience
-- All editing in BottomSheets (mobile) / BaseModal (desktop) — no page transitions during play
-- HP/XP: drag-to-adjust via `StatAdjustSheet`
-- Attacks: tap to use, long-press to edit PP or replace
-- Trainer: quick HP/dollars adjust or full edit via `TrainerSheet`
-- Real-time preview of changes before save
-
-### UI / UX
-- Tactical monospace dashboard optimized for tabletop sessions
-- All editing in BottomSheets — zero page transitions during play
-- Dark theme with zinc-toned surfaces and orange interactive accents
-- Responsive grid layouts for mobile → tablet → desktop
-- Touch-friendly controls and accessible semantics
-- Consistent theming via CSS variables + Tailwind utility layering
-
-### Data & Persistence
-- Local storage persistence (no external backend)
-- UUID identifiers for Pokémon
-- Type-safe TypeScript models
-- Optimistic UI updates for smooth feedback
-
----
-
-## 3. Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| Framework | Next.js (App Router, SPA usage) |
-| Language | TypeScript |
-| UI | React + Tailwind CSS + custom CSS variables |
-| State | Zustand (with persistence middleware) |
-| Testing | Jest + @testing-library/react |
-| Persistence | Browser localStorage |
-| Icons / Type Labels | Emoji-based system |
-| Styling Patterns | Glassmorphism, responsive utilities |
-
----
-
-## 4. Application Architecture
-
-- **App Directory**: Next.js 14+ App Router structure
-- **Feature-based Organization**: Components and logic related to specific features (e.g., `pokemon`, `trainer`) are grouped together within the `src/features` directory
-- **Shared Components**: Reusable UI components that are not specific to any single feature are placed in the `src/components/shared` directory
-- **Hooks**: Custom hooks abstract state selection and transformations
-- **Modals**: Compound component pattern for accessibility and layering
-- **Utilities**: Formatting, calculations, derived stats in `utils/`
-- **Types**: Centralized TypeScript declarations in `types/`
-
-Design patterns emphasize:
-- Separation of state shape from presentation
-- Selector-based Zustand consumption to minimize re-renders
-- Declarative, prop-driven visual components
-- Modular and organized codebase for improved maintainability and scalability
-
----
-
-## 5. State & Data Model
-
-Persistence Layer:
-- Single serialized Zustand store written to `localStorage`
-- Automatic hydration on app load
-- No cross-device sync (yet)
-
----
-
-## 6. UI / UX & Design System
-
-**Current design reference**: `doc/design/mockup.html` — the canonical visual spec.
-
-**Design docs**: `doc/design/` — domain-specific documentation (tokens, card structure, interaction model, trainer strip, attack editing).
-
-### Tactical Dashboard (Session Tracker)
-The `/dashboard` is the primary in-game interface: a mobile-first, data-dense tactical view optimized for quick actions during tabletop play.
-
-- **Card layout**: Sprite + name/level + XP underline + status badges + HP bar (green/yellow/red tiers) + attributes row + 2×2 attack grid
-- **Interaction model**: Every data point is independently tappable — header opens expanded modal, HP/XP open StatAdjustSheet, attacks tap to use (long-press to edit PP/replace)
-- **Trainer strip**: Persistent top bar with team status dots, HP/Pokédollars/Items cells, condensable attributes
-- **All editing in BottomSheets**: No page transitions during play — TrainerSheet, StatAdjustSheet, AttackQuickEditSheet, AddAttackModal all open inline
-
-### Visual Style
-- **Typography**: `Courier New` monospace on tactical cards for tabletop feel; system sans-serif for page chrome
-- **Colors**: Zinc-toned surfaces (`--color-surface: #222222`, `--color-bg: #1a1a1a`), orange interactive (`--color-interactive: #EE5D20`), blue XP accent (`--color-accent: #3B82F6`)
-- **HP bar tiers**: Green (>50%), Yellow (25-50%), Red (<25%)
-- **States**: Fainted (grayscale sprite, strikethrough name, empty bar), status effects (colored badges), confused (secondary badge)
-- Accessibility: large touch targets, semantic roles, keyboard-safe sheets
-- Responsive: mobile-first with desktop sidebar nav
-
----
-
-## 7. Performance Characteristics
-
-- Fully client-side after initial load (SPA behavior)
-- Lightweight state updates with shallow selectors
-- Tree-shaken Next.js build artifacts
-- No network latency for core interactions (local-only)
-- CSS-driven animations (GPU-friendly where possible)
-
----
-
-## 8. Project Structure
-
-The project follows a feature-based organization approach for better maintainability and scalability:
-
-```
-pokemon-dnd-companion/
-├── src/
-│   ├── app/                    # Next.js app directory (entry/UI shells)
-│   ├── components/
-│   │   └── shared/             # Reusable UI components (not feature-specific)
-│   ├── features/               # Feature-based organization
-│   │   ├── pokemon/            # Pokemon-related components and logic
-│   │   └── trainer/            # Trainer-related components and logic
-│   ├── store/                  # Zustand store(s) + persistence setup
-│   ├── types/                  # TypeScript definitions & enums
-│   ├── utils/                  # Helpers, calculators, formatters
-│   ├── tests/                  # Test utilities and documentation
-│   └── fixtures/               # Test data and mock objects
-├── doc/                        # Project documentation
-├── docs/                       # Additional documentation
-├── coverage/                   # Test coverage reports
-├── jest.config.ts              # Jest configuration
-├── jest.setup.ts               # Jest setup file
-├── GEMINI.md                   # AI agent instructions
-└── package.json                # Project dependencies and scripts
-```
-
-### Component Structure
-
-Each component follows a consistent directory structure:
-
-```
-Component/
-├── index.tsx                   # Main component file
-└── index.test.tsx             # Component tests (sibling to main file)
-```
-
-This structure keeps tests close to the components they test and allows for cleaner imports.
-
----
-
-## 9. Naming Conventions
-
-### File and Directory Naming
-- **Components**: Use PascalCase for component directories and files
-- **Main Files**: Component main files are named `index.tsx` for cleaner imports
-- **Test Files**: Named `index.test.tsx` and located in the same directory as the component
-- **Utilities**: Use camelCase for utility files
-- **Types**: Use PascalCase for type definition files
-
-### Component Conventions
-- Keep components small and focused on a single responsibility
-- If a component requires comments to explain its purpose, consider refactoring into smaller sub-components
-- Use descriptive names that clearly indicate the component's purpose
-- Follow React naming conventions for props and state
-
-### Import/Export Patterns
-- Use default exports for components
-- Use named exports for utilities and types
-- Import paths should start with the appropriate root directory (e.g., `src/features/pokemon/...`)
-
----
-
-## 10. Testing
-
-### Testing Philosophy
-- **Integration over Unit Testing**: Prefer integration tests that test components with their actual dependencies
-- **User-Centric Testing**: Focus on user interactions and behaviors rather than implementation details
-- **Accessibility First**: All tests include accessibility checks using semantic queries
-- **Real State Management**: Test with actual Zustand stores to ensure state management works correctly
-
-### Testing Standards
-- All new features and modifications must be accompanied by tests
-- Tests should cover both functionality and edge cases
-- Use Jest for unit and integration tests
-- **Never mock Zustand stores** - use actual stores for realistic testing
-- **Avoid snapshot tests** - write tests that check actual behavior
-- Ensure all tests pass before committing changes
-
-### DOM Querying Priorities
-1. `getByRole` - Find elements by their role
-2. `getByText` - Find elements by text content
-3. `getByTestId` - Find elements by `data-testid` attribute
-4. Use `queryByText` and `queryByRole` for assertions that may not find elements
-
-### Running Tests
 ```bash
-npm test                    # Run all tests once
-npm run test:watch         # Run tests in watch mode
-npm run test:coverage      # Generate test coverage report
-```
+# Install exact locked dependencies
+npm ci
 
----
-
-## 11. Getting Started
-
-### Prerequisites
-- Node.js (version specified in `.nvmrc`)
-- npm, yarn, pnpm, or bun
-
-### Installation
-Install dependencies (choose one):
-```bash
-npm install
-yarn install
-pnpm install
-bun install
-```
-
-### Development
-Run development server:
-```bash
+# Start the dev server (Turbopack)
 npm run dev
 ```
 
-Open: http://localhost:3000
+Open **http://localhost:3000**:
+- `/` — **Session** (create your Trainer, or click *Explore with a sample party* to try every flow immediately)
+- `/reference` — **Reference**
 
-Edit the landing experience in: `app/page.tsx`
-
----
-
-## 12. Development Scripts
+For a production build:
 
 ```bash
-dev             # Start development server
-build           # Create production build
-start           # Run production build locally
-lint            # Lint source code
-test            # Run test suite
-test:watch      # Run tests in watch mode
-test:coverage   # Generate test coverage report
+npm run build
+npm start
 ```
 
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start Next.js dev server with Turbopack |
+| `npm run build` | Build for production |
+| `npm start` | Serve the production build |
+| `npm run typecheck` | Run `tsc --noEmit` (strict TypeScript check) |
+| `npm run lint` | Run ESLint (`eslint .` with flat config) |
+| `npm test` | Run the Jest test suite |
+| `npm run test:watch` | Run Jest in watch mode |
+| `npm run test:coverage` | Run Jest with coverage report |
+
+## Routes
+
+| Route | Entry point | Purpose |
+|---|---|---|
+| `/` | `src/app/page.tsx` → `src/features/session/SessionScreen.tsx` | Session ledger — trainer, party cards, bag, money, and all play sheets |
+| `/reference` | `src/app/reference/page.tsx` → `src/features/reference/ReferenceScreen.tsx` | Offline rule & type matchup reference |
+
+Old URLs still work and redirect automatically (configured in `next.config.ts`): `/dashboard`, `/trainer`, `/pokemon`, and `/pokemon/*` redirect to `/`, and `/rulebook` redirects to `/reference`.
+
+## Everyday Table Flows
+
+- **Deal or heal HP quickly:** tap `−` or `+` on a Pokémon card for single points at a time, or tap the `current/max` number to open the HP sheet with `−25 / −10 / −5 / −1` damage and `+1 / +5 / +10 / +25` healing presets, a **Full heal** button, and a **Set exact HP** field. Trainer HP works the same way from the Trainer strip's HP cell.
+- **Revive a fainted Pokémon:** when HP reaches `0`, its sprite turns grayscale and it shows a **Fainted** chip. Tap the HP number (or `+`) to open HP controls and choose **Revive at 50% HP**, **Full revive**, or set an exact HP value — it returns to battle immediately with cleared conditions.
+- **Run attacks and manage PP:** tap a move's main area to spend 1 PP. Tap the sliders icon on the right of a tile (or its move row in Edit Pokémon) to edit dice, Move Bonus, action cost, or notes without touching PP. Tap a `0/15` move with the red **Restore** label to open its Attack sheet and hit **Restore PP to max**.
+- **End-of-session or restock resets:** tap **Restore PP** in the Party header to refill everyone's PP at once (an **Undo** button appears in the confirmation toast if you tapped by mistake).
+- **Apply conditions:** tap the `+ Status` or condition chip row on any card. Pick one primary condition (tap again to clear it) and toggle **Confused** or **Flinching** independently. The active primary condition's homebrew reminder appears right below the buttons.
+- **Spend XP and level up:** tap a card's XP bar row, pick a quick amount (`+10`, `+25`, `+50`, `+100`) or enter a custom value and choose **+ Add XP** or **− Subtract XP** to correct mistakes within the current level. Crossing a level threshold shows a toast with **Adjust stats** so you can update HP and ability scores according to your DM's rules.
+- **Buy gear and track money:** tap the **Bag** cell → **Add item** to add items (duplicates merge by name) and adjust quantities with `−`/`+`. Tap **Pokédollars** to type an amount with quick chips (`100`, `500`, `1,000`, `5,000`) and press **Spend** or **Add money** — balance never drops below 0, and Undo restores your previous total.
+- **Edit stats or reorder a moveset:** tap a Pokémon's name/header to open its profile sheet. Use the up/down arrows in the Moves list to reorder attacks, adjust ability scores (AC follows DEX until you override it with the **Auto: 10 + DEX** chip), or remove the Pokémon from your party — removal also comes with an immediate **Undo** toast.
+
+### Keyboard & Touch Friendly
+
+- All overlays use shared accessible `Sheet` dialogs with focus trapping, focus restoration when closed, and a single scrollable body between sticky header and footer.
+- Press `Esc` to close the topmost sheet (if a suggestion list is open, `Esc` closes just the suggestion list first). Press `Tab` / `Shift+Tab` to cycle within the sheet.
+- Species, move, and item search boxes support `ArrowUp` / `ArrowDown` / `Home` / `End` to highlight options and `Enter` to select — or to submit the form directly if nothing is highlighted.
+- Touch targets are generously sized for table play, focus rings stay visible for keyboard users, and all animations respect `prefers-reduced-motion`.
+
+## How Your Data Is Stored & Backed Up
+
+- **Local browser storage:** your save is persisted automatically by Zustand in `localStorage` under the key **`app-store`**, schema **version 2** (envelope `{ state: { trainer, pokemonTeam }, version: 2 }`). Only your trainer and party are persisted.
+- **Automatic migration from older saves:** when you open an older save (unversioned/legacy schema), `src/store/migrate.ts` upgrades it on load — converting string levels to numbers, legacy species/nickname fields to `species` + `nickname`, legacy status objects to clean `status`/`confused`/`flinching` flags, old XP fields to `xpIntoLevel`, compacting attack lists, and defaulting missing Pokédollars to `0`. **Your existing party is preserved.**
+- **Browser scope:** saves belong to the specific browser profile and origin on that device. Clearing site data or switching browsers/devices starts fresh unless you export a backup first.
+- **Cache vs save:** PokéAPI suggestion caches live under separate `pokeapi-cache:v1:*` keys and can be cleared freely by the browser without affecting your `app-store` save (and vice versa).
+- **JSON backups (top-right `⋯` menu — *Save and data options*):**
+  - **Export save (.json)** downloads `pokemon-field-guide-YYYY-MM-DD.json` with envelope `{ app: "pokemon-dnd-companion", schemaVersion: 2, exportedAt, data }`. Keep snapshots or move between devices/browsers.
+  - **Import save…** validates the file **before** touching your current party, shows a preview summary sheet, and only replaces data when you confirm. (Raw Zustand storage JSON is also accepted.)
+  - **Load sample party** loads a ready-made trainer and 4 Pokémon in distinct states (after confirmation) so you can try HP, 0 PP, status, and fainted flows.
+  - **Reset all data** clears trainer, party, bag, and money after a confirmation sheet (cannot be undone — export first).
+
+## External Data, Sprites & Offline Notes
+
+- **PokéAPI lookups are cached for 7 days:** species, move, and item name lists and detail lookups go to live [PokéAPI](https://pokeapi.co) and are cached in memory and `localStorage` (`pokeapi-cache:v1:*`) with a 7-day TTL using stale-while-revalidate. After the first fetch, searches are instant and require **zero network**; stale entries show cached results immediately while refreshing in the background; and when you are offline, cached lists and previously cached sprites/details keep working. The species list fetches `limit=2000`, covering all ~1,025 species.
+- **You are never blocked by the network:** Save and Cancel buttons are never disabled by loading or network failures, and you can always type custom free-text names for homebrew species, moves, and items — even completely offline. Turn durations are tracked at your table, not fetched or timed by the app.
+- **Sprites:** tiny pixel sprites (~3 KB each) load directly from GitHub (`raw.githubusercontent.com/PokeAPI/sprites`) as plain `<img>` elements with crisp pixel rendering (`image-rendering: pixelated`) — not through Next's image optimizer. If a sprite isn't cached or GitHub is unreachable, the card shows a clean **type-emblem SVG badge** on the Pokémon's type color instead.
+- **What is intentionally not included:** no dice roller, no bundled offline Pokémon database, no automatic item effects, no status turn timers, no cloud sync.
+
+## Tech Stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js `15.4.10` (App Router, Turbopack dev) |
+| UI library | React `19.1.0` |
+| Language | TypeScript `5.9.2` (`strict`) |
+| State & persistence | Zustand `5.0.7` (`persist` → `localStorage`) |
+| Styling | Tailwind CSS `4.1.9` (CSS-first `@theme` tokens in `src/app/globals.css`) |
+| Fonts | Fraunces (display), Outfit (UI), IBM Plex Mono (tabular numbers) via `next/font/google` |
+| Testing | Jest `30` (`next/jest` SWC) + Testing Library + `user-event` + `jest-dom` |
+| Linting | ESLint `9` flat config (`eslint.config.mjs`) |
+
+## Project Structure
+
+```
+.
+├── AGENTS.md                 # Agent operational guide (stack, tokens, store, testing, guardrails)
+├── README.md                 # This overview
+├── doc/design/               # Field Guide design spec (field-guide.md), offline HTML mockup, index
+├── specs/                    # Living feature specs (plan-<name>.md)
+├── bugs/                     # Tracked bugs (bug-<number>-<title>.md)
+├── next.config.ts            # Legacy route redirects
+├── postcss.config.mjs        # @tailwindcss/postcss
+├── eslint.config.mjs         # ESLint 9 flat config
+├── jest.config.js            # Jest via next/jest (SWC) + jsdom
+├── jest.setup.ts             # jest-dom, real localStorage reset, deterministic UUID, store reset
+├── tsconfig.json             # TypeScript strict config + "@/*" alias
+└── src/
+    ├── app/                  # / and /reference pages, layout (fonts, TopBar, ToastProvider), globals.css
+    ├── components/
+    │   ├── layout/           # TopBar, SaveMenu
+    │   └── shared/           # Icon, TypeBadge/TypeIcon, Toast, and ui/ primitives:
+    │                         #   Sheet, Combobox, Button, IconButton, Field, Bar, Sprite
+    ├── features/
+    │   ├── session/          # SessionScreen, PokemonCard, TrainerStrip, Onboarding
+    │   ├── sheets/           # HpSheet, XpSheet, StatusSheet, AttackSheet, PokemonSheet,
+    │   │                     #   TrainerSheet, MoneySheet, BagSheet (+ barrel index.ts)
+    │   └── reference/        # ReferenceScreen
+    ├── store/                # useAppStore, v2 migration helpers, useHasHydrated
+    ├── lib/                  # pokeapi.ts (SWR cache), useResourceList.ts, backup.ts (save import/export)
+    ├── data/                 # TYPE_META, STATUS_META, verified type chart, sample save
+    ├── types/                # Pokemon, Attack, Trainer, AbilityScores, SaveData types
+    ├── utils/                # hp, xp, pokemon, trainer, attributes, typeEffectiveness, validation, number
+    └── fixtures/             # Deterministic test factories (makePokemon, makeAttack, makeTrainer)
+```
+
+## Testing
+
+```bash
+npm test                # full suite
+npm run test:coverage   # coverage report
+```
+
+Testing philosophy (details in `AGENTS.md` Section 7):
+- **Real store, never mocked:** tests seed and assert against the actual `useAppStore` and real jsdom `localStorage`. `jest.setup.ts` resets the store and storage between tests and provides deterministic `crypto.randomUUID` values.
+- **User-centric assertions:** query by accessible role and text first (`getByRole`, `getByText`), interact with `user-event`, and assert visible outcomes and store state. No snapshot tests.
+- **Deterministic fixtures & isolation:** use `makePokemon` / `makeAttack` / `makeTrainer` from `src/fixtures`, wrap toast-using components in `<ToastProvider>`, and call `clearPokeapiCache()` when mocking `fetch` for autocomplete tests.
+
+For contributor rules and conventions, see [`AGENTS.md`](./AGENTS.md) and the canonical design spec in [`doc/design/field-guide.md`](./doc/design/field-guide.md). To preview the visual design without running the app, open [`doc/design/mockup.html`](./doc/design/mockup.html) directly in your browser — it works completely offline.
+
 ---
 
-## 13. Roadmap / Future Scope
+## Disclaimer & Usage
 
-### Immediate Priorities
-- Enhanced testing coverage for all components
-- Improved accessibility features
-- Performance optimizations
-
-### Planned Enhancements
-- **Attack Management**: Pokémon move sets and battle mechanics
-- **Inventory Tracking**: Items, potions, and equipment management
-- **Enhanced Status Conditions**: Detailed effects and duration management
-- **Leveling System**: Automated level progression and stat calculations
-- **Evolution Mechanics**: Pokémon evolution triggers and management
-- **Cloud Sync**: User accounts and cross-device synchronization
-- **Backend Integration**: API-driven data management
-- **Game Master Tools**: DM-focused features and campaign management
-- **Visual Assets**: Pokémon sprites and enhanced imagery
-- **Battle System**: Turn-based combat mechanics
-- **Multiplayer Support**: Team coordination and shared campaigns
-
-### Technical Improvements
-- Progressive Web App (PWA) capabilities
-- Offline-first architecture
-- Enhanced responsive design
-- Performance monitoring and optimization
-- Automated testing pipeline
-- Accessibility compliance (WCAG 2.1 AA)
-
-These enhancements are intentionally deferred to maintain focus on core player stat tracking functionality.
-
----
-
-## 14. Contributing
-
-### Development Workflow
-1. **Gather Requirements**: Understand feature needs and ask clarifying questions
-2. **Create Implementation Plan**: Make a todo list and get confirmation before proceeding
-3. **Implement Changes**: Follow project conventions and testing standards
-4. **Manual Testing**: Ask for user verification that changes work as expected
-5. **Add Tests**: Write comprehensive tests covering new functionality
-6. **Run Test Suite**: Ensure all tests pass
-7. **Commit Changes**: Use clear, descriptive commit messages
-
-### Guidelines
-- Review project documentation in `doc/` and `GEMINI.md`
-- Keep TypeScript strict and extend thoughtfully
-- Favor small, composable components
-- Maintain accessibility for any new interactive elements
-- Follow the established project structure and naming conventions
-- Ensure all new features include comprehensive tests
-
-### Proposing Changes
-- Open an issue describing enhancement or fix
-- Submit a PR with clear commit messages
-- Include tests for all new functionality
-- Update documentation as needed
-
----
-
-## 15. License / Usage
-
-Currently scoped to internal / exploratory development. 
-
----
-
-Enjoy faster tabletop sessions with streamlined Pokémon + D&D hybrid tracking!
+This is a **non-commercial, unofficial fan tool** made for personal tabletop sessions. **PokéAPI** is a community project. **Pokémon** and all related names, characters, and trademarks are property of **Nintendo, Creatures Inc., and The Pokémon Company**. **Dungeons & Dragons** is a trademark of **Wizards of the Coast**. This project is not affiliated with, endorsed by, or sponsored by Nintendo, Creatures Inc., The Pokémon Company, or Wizards of the Coast.

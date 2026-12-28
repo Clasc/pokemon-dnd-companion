@@ -1,674 +1,1804 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mockup: Mobile Tactical + Trainer Context (Interactive)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        :root {
-            --color-bg: #18181b;
-            --color-surface: #27272a;
-            --color-interactive: #f59e0b;
-        }
-        body { background-color: var(--color-bg); font-family: 'Courier New', monospace; }
-        [data-tap] { cursor: pointer; }
-        [data-tap]:hover { filter: brightness(1.2); }
-        .chevron { transition: transform 0.15s; }
-        [data-tap-header]:hover .chevron { transform: translateX(2px); }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#F5F1E8" />
+  <title>Trainer's Field Guide — Offline Design Mockup</title>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Field Guide @theme palette (exact values from src/app/globals.css) */
+      --color-paper: #F5F1E8;
+      --color-surface: #FFFDF9;
+      --color-surface-subtle: #EDE7DA;
+      --color-surface-pressed: #E5DECF;
+      --color-ink: #1D1A16;
+      --color-ink-muted: #5F574C;
+      --color-ink-subtle: #6E655A;
+      --color-line: #DDD4C4;
+      --color-line-strong: #C9BFA9;
+
+      --color-accent: #D92D20;
+      --color-accent-hover: #B42318;
+      --color-accent-soft: #FCE9E6;
+
+      --color-hp-high: #22704A;
+      --color-hp-high-bar: #2B7A4B;
+      --color-hp-mid: #9A5B07;
+      --color-hp-mid-bar: #C47B12;
+      --color-hp-low: #B42318;
+      --color-hp-low-bar: #C62828;
+      --color-hp-fainted: #9C9488;
+
+      --color-xp: #1D5F99;
+      --color-xp-bar: #2F6F9F;
+      --color-xp-soft: #E3F0FC;
+
+      /* Offline Google-font-free fallbacks (production uses next/font Fraunces / Outfit / IBM Plex Mono) */
+      --font-sans: system-ui, sans-serif;
+      --font-display: Georgia, serif;
+      --font-mono: monospace;
+
+      --shadow-card: 0 1px 2px rgb(29 26 22 / 0.05), 0 4px 14px rgb(29 26 22 / 0.04);
+      --shadow-pop: 0 10px 30px rgb(29 26 22 / 0.14), 0 2px 8px rgb(29 26 22 / 0.06);
+      --shadow-sheet: 0 -10px 40px rgb(29 26 22 / 0.16), 0 2px 10px rgb(29 26 22 / 0.06);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      background-color: var(--color-paper);
+      scroll-behavior: smooth;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--color-paper);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      background-image: radial-gradient(rgb(29 26 22 / 0.05) 0.75px, transparent 0.75px);
+      background-size: 20px 20px;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 2px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; padding: 0; }
+    button:disabled { cursor: not-allowed; }
+    a { color: inherit; text-decoration: none; }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vertical-align: middle;
+    }
+    .icon-sm { width: 14px; height: 14px; }
+    .icon-xs { width: 11px; height: 11px; }
+    .icon-fill { fill: currentColor; stroke: none; }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      border-bottom: 1px solid var(--color-line);
+      background: var(--color-paper);
+    }
+    .topbar-inner {
+      margin: 0 auto;
+      max-width: 1152px;
+      height: 56px;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      color: var(--color-ink);
+    }
+    .brand-word {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      display: none;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 6px; }
+    .seg-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--color-line);
+      background: var(--color-surface);
+      padding: 4px;
+    }
+    .seg-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-ink-muted);
+      transition: color 150ms ease;
+    }
+    .seg-link:hover { color: var(--color-ink); }
+    .seg-link.is-active { background: var(--color-accent); color: #FFFFFF; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+      white-space: nowrap;
+      user-select: none;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.5; }
+    .btn-sm { height: 36px; padding: 0 12px; font-size: 12px; border-radius: 8px; }
+    .btn-md { height: 44px; padding: 0 16px; font-size: 14px; }
+    .btn-lg { height: 48px; padding: 0 20px; font-size: 16px; }
+    .btn-primary { background: var(--color-accent); color: #FFFFFF; box-shadow: 0 1px 2px rgb(29 26 22 / 0.06); }
+    .btn-primary:hover:not(:disabled) { background: var(--color-accent-hover); }
+    .btn-secondary { background: var(--color-surface); color: var(--color-ink); border-color: var(--color-line); }
+    .btn-secondary:hover:not(:disabled) { background: var(--color-surface-subtle); }
+    .btn-subtle { background: var(--color-surface-subtle); color: var(--color-ink); }
+    .btn-subtle:hover:not(:disabled) { background: var(--color-surface-pressed); }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border-radius: 12px;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .icon-btn-md { width: 44px; height: 44px; }
+    .icon-btn-sm { width: 36px; height: 36px; border-radius: 8px; }
+    .icon-btn-subtle { background: var(--color-surface-subtle); color: var(--color-ink); }
+    .icon-btn-subtle:hover:not(:disabled) { background: var(--color-surface-pressed); }
+    .icon-btn-ghost { color: var(--color-ink-muted); }
+    .icon-btn-ghost:hover { background: var(--color-surface-subtle); color: var(--color-ink); }
+    .icon-btn:disabled { opacity: 0.4; }
+
+    /* Save menu (native details disclosure — pure HTML, no JS needed) */
+    .save-wrap { position: relative; }
+    .save-wrap summary { list-style: none; }
+    .save-wrap summary::-webkit-details-marker { display: none; }
+    .save-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 256px;
+      border-radius: 16px;
+      border: 1px solid var(--color-line);
+      background: var(--color-surface);
+      box-shadow: var(--shadow-pop);
+      padding: 6px;
+      z-index: 40;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--color-ink);
+    }
+    .menu-item:hover { background: var(--color-surface-subtle); }
+    .menu-item-danger { color: var(--color-accent-hover); }
+    .menu-item-danger:hover { background: var(--color-accent-soft); }
+    .menu-divider { height: 1px; background: var(--color-line); margin: 4px 0; }
+    .menu-foot {
+      border-top: 1px solid var(--color-line);
+      margin: 4px 0 0;
+      padding: 8px 12px 2px;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--color-ink-subtle);
+    }
+
+    /* Main page container */
+    .page-shell {
+      margin: 0 auto;
+      max-width: 1152px;
+      padding: 16px 12px 40px;
+    }
+    .stack > * + * { margin-top: 22px; }
+
+    /* Trainer cover strip */
+    .trainer-strip {
+      border-radius: 24px;
+      border: 1px solid var(--color-line);
+      background: var(--color-surface);
+      box-shadow: var(--shadow-card);
+      padding: 16px;
+    }
+    .trainer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .profile-btn {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      text-align: left;
+      border-radius: 12px;
+    }
+    .profile-text { min-width: 0; }
+    .monogram {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: var(--color-accent-soft);
+      color: var(--color-accent-hover);
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .trainer-name {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--color-ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .trainer-meta {
+      font-size: 12px;
+      color: var(--color-ink-muted);
+      margin-top: 1px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .pips { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .pip {
+      position: relative;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: var(--color-surface);
+      border: 2px solid var(--color-line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 150ms ease;
+    }
+    a.pip:hover { transform: translateY(-1px); }
+    .pip-inner {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pip-dot {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      box-shadow: 0 0 0 2px var(--color-surface);
+    }
+    .pip-empty {
+      border-style: dashed;
+      border-color: var(--color-line-strong);
+      color: var(--color-ink-subtle);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .stat-cells {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stat-cell {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border-radius: 16px;
+      border: 1px solid var(--color-line);
+      background: rgba(237, 231, 218, 0.55);
+      padding: 10px 12px;
+      transition: background-color 150ms ease;
+    }
+    .stat-cell:hover { background: var(--color-surface-subtle); }
+    .stat-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--color-ink-subtle);
+      white-space: nowrap;
+    }
+    .stat-value {
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--color-ink);
+    }
+    .stat-sub { display: block; margin-top: 8px; font-size: 11px; color: var(--color-ink-subtle); }
+
+    .trainer-abilities {
+      margin-top: 12px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      border: 1px solid var(--color-line);
+      padding: 8px 0;
+      text-align: center;
+      border-radius: 16px;
+    }
+    .ability-mini { display: flex; flex-direction: column; align-items: center; }
+    .ability-mini + .ability-mini { border-left: 1px solid var(--color-line); }
+    .ability-short { font-size: 11px; font-weight: 600; color: var(--color-ink-subtle); }
+    .ability-val { font-size: 14px; font-weight: 700; color: var(--color-ink); }
+
+    /* Bars */
+    .bar {
+      width: 100%;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--color-surface-subtle);
+    }
+    .bar-md { height: 10px; }
+    .bar-sm { height: 6px; }
+    .bar-xs { height: 4px; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    /* Party section */
+    .party-header {
+      margin-bottom: 14px;
+      padding: 0 2px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .party-heading { display: flex; align-items: baseline; gap: 10px; }
+    .party-title {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--color-ink);
+    }
+    .count-pill {
+      border-radius: 999px;
+      background: var(--color-surface);
+      border: 1px solid var(--color-line);
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-ink-muted);
+    }
+    .party-actions { display: flex; align-items: center; gap: 8px; }
+
+    .party-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    /* Pokemon card */
+    .pokemon-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 24px;
+      border: 1px solid var(--color-line);
+      background: var(--color-surface);
+      box-shadow: var(--shadow-card);
+      padding: 14px;
+      scroll-margin-top: 76px;
+    }
+    .pokemon-card.is-low-hp { border-color: rgba(198, 40, 40, 0.45); }
+
+    .card-header {
+      display: flex;
+      width: 100%;
+      align-items: flex-start;
+      gap: 12px;
+      text-align: left;
+      border-radius: 12px;
+      transition: opacity 150ms ease;
+    }
+    .card-header:hover { opacity: 0.85; }
+    .sprite-tile {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .sprite-tile.is-fainted { filter: grayscale(1); opacity: 0.6; }
+    .card-head-text { min-width: 0; flex: 1; }
+    .card-name-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .card-name {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--color-ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .card-name.is-fainted { color: var(--color-ink-muted); }
+    .card-species {
+      margin-top: 1px;
+      font-size: 12px;
+      color: var(--color-ink-subtle);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .type-row { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border-radius: 999px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+
+    .hp-row { margin-top: 12px; display: flex; align-items: center; gap: 8px; }
+    .hp-bar-block { min-width: 0; flex: 1; padding-right: 4px; }
+    .hp-bar-labels {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--color-ink-subtle);
+    }
+    .hp-label-upper { text-transform: uppercase; letter-spacing: 0.05em; }
+    .hp-readout {
+      height: 44px;
+      min-width: 64px;
+      border-radius: 12px;
+      padding: 0 6px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      transition: background-color 150ms ease;
+    }
+    .hp-readout:hover { background: var(--color-surface-subtle); }
+    .hp-max-part { font-size: 12px; font-weight: 500; color: var(--color-ink-subtle); }
+
+    .xp-row {
+      margin-top: 8px;
+      min-height: 38px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-radius: 12px;
+      padding: 6px;
+      text-align: left;
+      transition: background-color 150ms ease;
+    }
+    .xp-row:hover { background: var(--color-surface-subtle); }
+    .xp-level-pill {
+      flex-shrink: 0;
+      border-radius: 6px;
+      background: var(--color-xp-soft);
+      color: var(--color-xp);
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .xp-text { flex-shrink: 0; font-size: 11px; font-weight: 500; color: var(--color-ink-muted); }
+
+    .status-row {
+      margin-top: 2px;
+      min-height: 38px;
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      border-radius: 12px;
+      padding: 4px 6px;
+      text-align: left;
+      transition: background-color 150ms ease;
+    }
+    .status-row:hover { background: var(--color-surface-subtle); }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
+    .status-pill-fainted {
+      background: var(--color-surface-subtle);
+      color: var(--color-ink-muted);
+    }
+    .status-idle {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      border: 1px dashed var(--color-line-strong);
+      padding: 2px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--color-ink-subtle);
+    }
+
+    .stats-strip {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+      border-top: 1px solid var(--color-line);
+      padding-top: 10px;
+      text-align: center;
+    }
+    .stats-cell { display: flex; flex-direction: column; align-items: center; }
+    .stats-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--color-ink-subtle);
+    }
+    .stats-val { font-size: 12px; font-weight: 700; color: var(--color-ink); }
+
+    .moves-block { margin-top: 12px; }
+    .moves-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .move-tile {
+      display: flex;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid var(--color-line);
+      background: rgba(237, 231, 218, 0.5);
+      transition: border-color 150ms ease;
+    }
+    .move-tile:hover { border-color: var(--color-line-strong); }
+    .move-tile.is-empty-pp {
+      border-color: #f0d3cc;
+      background: rgba(252, 233, 230, 0.4);
+    }
+    .move-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 8px 10px;
+      text-align: left;
+      border-radius: 0;
+      transition: background-color 150ms ease;
+    }
+    .move-main:hover:not(:disabled) { background: var(--color-surface-subtle); }
+    .move-main:disabled { cursor: not-allowed; opacity: 0.55; }
+    .move-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--color-ink);
+    }
+    .move-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      line-height: 1.2;
+      color: var(--color-ink-muted);
+    }
+    .move-pp-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+    .move-pp { font-size: 12px; font-weight: 700; color: var(--color-ink); }
+    .move-pp.is-zero { color: var(--color-hp-low); }
+    .move-pp-max { font-weight: 500; color: var(--color-ink-subtle); }
+    .move-restore { font-size: 11px; font-weight: 600; color: var(--color-accent); }
+    .move-edit {
+      width: 36px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-left: 1px solid var(--color-line);
+      color: var(--color-ink-muted);
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .move-edit:hover { background: var(--color-surface-subtle); color: var(--color-ink); }
+
+    .add-attack-btn {
+      margin-top: 8px;
+      height: 40px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 12px;
+      border: 1px dashed var(--color-line-strong);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-ink-muted);
+      transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+    }
+    .add-attack-btn:hover {
+      border-color: var(--color-accent);
+      background: rgba(252, 233, 230, 0.4);
+      color: var(--color-accent-hover);
+    }
+
+    /* Legend & reference sections */
+    .section-card {
+      border-radius: 24px;
+      border: 1px solid var(--color-line);
+      background: var(--color-surface);
+      box-shadow: var(--shadow-card);
+      padding: 20px;
+      scroll-margin-top: 76px;
+    }
+    .section-heading {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--color-ink);
+    }
+    .section-lead { margin-top: 6px; font-size: 13px; color: var(--color-ink-muted); line-height: 1.6; }
+    .legend-grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .legend-box {
+      border-radius: 16px;
+      border: 1px solid var(--color-line);
+      background: var(--color-surface-subtle);
+      padding: 14px;
+    }
+    .legend-box-title { font-size: 13px; font-weight: 700; color: var(--color-ink); margin-bottom: 8px; }
+    .legend-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; line-height: 1.5; color: var(--color-ink-muted); }
+    .legend-list strong { color: var(--color-ink); font-weight: 600; }
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+    .hp-tier-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--color-line); font-size: 12px; }
+    .hp-tier-row:last-child { border-bottom: none; }
+    .tier-bar-mini { width: 76px; height: 8px; border-radius: 999px; background: var(--color-surface-subtle); overflow: hidden; flex-shrink: 0; }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      border: 1px solid var(--color-line);
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pill-btn-active {
+      border-color: var(--color-accent);
+      background: var(--color-accent);
+      color: #FFFFFF;
+    }
+
+    /* Sheet preview */
+    .sheet-backdrop[hidden] { display: none; }
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background: rgba(29, 26, 22, 0.4);
+      padding: 0;
+    }
+    .sheet-panel {
+      width: 100%;
+      max-height: 88dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--color-surface);
+      color: var(--color-ink);
+      border: 1px solid var(--color-line);
+      border-radius: 24px 24px 0 0;
+      box-shadow: var(--shadow-sheet);
+      touch-action: pan-y;
+      animation: sheet-up 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-handle {
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+    }
+    .sheet-handle-bar { width: 44px; height: 6px; border-radius: 999px; background: var(--color-line-strong); }
+    .sheet-header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--color-line);
+      padding: 10px 20px 16px;
+    }
+    .sheet-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--color-ink);
+      outline: none;
+    }
+    .sheet-subtitle { margin-top: 4px; font-size: 14px; color: var(--color-ink-muted); line-height: 1.4; }
+    .sheet-body {
+      min-height: 0;
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 16px 20px;
+      touch-action: pan-y;
+    }
+    .sheet-body > * + * { margin-top: 18px; }
+    .sheet-footer {
+      flex-shrink: 0;
+      border-top: 1px solid var(--color-line);
+      background: var(--color-surface);
+      padding: 14px 20px max(14px, env(safe-area-inset-bottom));
+      display: flex;
+      gap: 10px;
+    }
+
+    .out-of-pp-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-radius: 16px;
+      border: 1px solid #f3c4bc;
+      background: var(--color-accent-soft);
+      padding: 14px;
+    }
+    .field { display: block; }
+    .field-label { display: block; font-size: 14px; font-weight: 600; color: var(--color-ink); margin-bottom: 6px; }
+    .field-label .req { color: var(--color-accent); }
+    .field-hint { font-size: 11px; font-weight: 400; color: var(--color-ink-subtle); margin-left: 6px; }
+    .input {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--color-line);
+      background: var(--color-surface);
+      padding: 10px 14px;
+      font-size: 16px;
+      color: var(--color-ink);
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 2px rgba(217, 45, 32, 0.2); }
+    textarea.input { resize: none; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .seg-group { display: flex; gap: 4px; border-radius: 12px; background: var(--color-surface-subtle); padding: 4px; }
+    .seg-btn {
+      flex: 1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      color: var(--color-ink-muted);
+    }
+    .seg-btn.is-active { background: var(--color-surface); color: var(--color-ink); box-shadow: 0 1px 2px rgb(29 26 22 / 0.06); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Reference preview */
+    .ref-type-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .ref-type-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      border: 1px solid var(--color-line);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--color-ink-muted);
+    }
+    .matchup-groups { margin-top: 14px; display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 12px; }
+    .matchup-card { border-radius: 16px; border: 1px solid var(--color-line); background: var(--color-surface); padding: 14px; }
+    .matchup-badge { display: inline-block; border-radius: 8px; padding: 4px 10px; font-size: 14px; font-weight: 700; }
+    .neutral-group { display: none; }
+    #show-neutral:checked ~ .matchup-groups .neutral-group { display: block; }
+
+    @keyframes sheet-up {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (min-width: 400px) {
+      .brand-word { display: inline; }
+    }
+    @media (min-width: 640px) {
+      .topbar-inner { padding: 0 24px; }
+      .seg-link { font-size: 14px; padding: 6px 14px; }
+      .page-shell { padding: 24px 24px 48px; }
+      .trainer-strip { padding: 20px; }
+      .pips { gap: 6px; }
+      .stat-cells { gap: 12px; }
+      .stat-value { font-size: 18px; }
+      .pokemon-card { padding: 16px; }
+      .section-card { padding: 24px; }
+      .legend-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .matchup-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sheet-backdrop { align-items: center; padding: 16px; }
+      .sheet-panel { max-width: 672px; border-radius: 24px; animation: modal-pop 170ms cubic-bezier(0.22, 1, 0.36, 1); }
+      .sheet-handle { display: none; }
+      .sheet-header { padding: 16px 20px; }
+      .sheet-title { font-size: 24px; }
+      .input { font-size: 15px; }
+    }
+    @media (min-width: 768px) {
+      .party-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1280px) {
+      .party-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @keyframes modal-pop {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .sheet-panel { animation: none !important; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
-<body class="min-h-screen text-zinc-300 max-w-md mx-auto p-4 space-y-5">
+<body id="top">
 
-    <!-- ===== INTERACTION LEGEND ===== -->
-    <div class="bg-zinc-900/50 border border-zinc-800 rounded-lg p-3 text-[10px] text-zinc-500 space-y-1">
-        <div class="text-amber-500 uppercase tracking-wider mb-1.5">Tap Targets (test each one)</div>
-        <div class="font-bold text-zinc-300 uppercase mb-1">Pokémon cards</div>
-        <div>🔵 <span class="text-zinc-300">Header row</span> Pokémon expanded modal</div>
-        <div>🔵 <span class="text-zinc-300">Status badge</span> QuickStatusDropdown (primary + confused)</div>
-        <div>🔵 <span class="text-zinc-300">HP bar</span> StatAdjustSheet (drag HP)</div>
-        <div>🔵 <span class="text-zinc-300">XP underline</span> StatAdjustSheet (add XP)</div>
-        <div>🔵 <span class="text-zinc-300">Attack pill</span> Use attack (decrement PP)</div>
-        <div>🔵 <span class="text-zinc-300">+ Add slot</span> AddAttackModal</div>
-        <div class="font-bold text-zinc-300 uppercase mt-2 mb-1">Trainer strip</div>
-        <div>🔵 <span class="text-zinc-300">Header row</span> Trainer edit modal</div>
-        <div>🔵 <span class="text-zinc-300">HP cell</span> StatAdjustSheet (trainer HP)</div>
-        <div>🔵 <span class="text-zinc-300">Pokédollars cell</span> Inline edit (adjust $)</div>
-        <div>🔵 <span class="text-zinc-300">Items cell</span> Inventory modal</div>
-        <div>🔵 <span class="text-zinc-300">Attributes row</span> Trainer edit modal</div>
-        <div class="font-bold text-zinc-300 uppercase mt-2 mb-1">HP Bar Tiers</div>
-        <div>🟢 Green: &gt;50%  🟡 Yellow: 25-50%  🔴 Red: &lt;25%</div>
-        <div class="font-bold text-zinc-300 uppercase mt-2 mb-1">Fainted</div>
-        <div>Grayscale sprite, empty HP, all attacks disabled, still expandable</div>
+  <!-- Reusable inline SVG symbols (custom icons only — no emoji, no external icon fonts) -->
+  <svg width="0" height="0" style="position: absolute; width: 0; height: 0; overflow: hidden;" aria-hidden="true">
+    <defs>
+      <symbol id="i-pokeball" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h5m8 0h5" />
+        <circle cx="12" cy="12" r="2.6" />
+      </symbol>
+      <symbol id="i-book" viewBox="0 0 24 24">
+        <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H11v17H6.5A1.5 1.5 0 0 0 5 21.5v-17Zm14 0A1.5 1.5 0 0 0 17.5 3H13v17h4.5a1.5 1.5 0 0 1 1.5 1.5v-17Z" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="i-dots" viewBox="0 0 24 24">
+        <circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" />
+        <circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9m0-4v4h4m-4 4a8 8 0 0 0 14 4.5L20 15m0 4v-4h-4" /></symbol>
+      <symbol id="i-coin" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M9.5 16.5v-9h3.2a2.6 2.6 0 0 1 0 5.2H9.5m-1.7-3.4h7.2" />
+      </symbol>
+      <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 8h12l-.8 11.2a1 1 0 0 1-1 .8H7.8a1 1 0 0 1-1-.8L6 8Zm3 0V6a3 3 0 0 1 6 0v2m-8 5h10" /></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.4 3 7.7 7 9.5 4-1.8 7-5.1 7-9.5V6l-7-3Z" /></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 17h4m4 0h8M14 4v6M8 14v6" /></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5m0 0L8 9m4-4 4 4M5 19h14" /></symbol>
+      <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Zm6.5 11 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" /></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7m-9 0 .8 12.2a1 1 0 0 0 1 .8h8.4a1 1 0 0 0 1-.8L18 7M10 11v5m4-5v5" /></symbol>
+
+      <!-- Type icons (paths from src/components/shared/TypeBadge.tsx) -->
+      <symbol id="t-electric" viewBox="0 0 24 24"><path class="icon-fill" d="M13.8 2 4.5 13.6h6.3L10 22l9.5-11.8h-6.4L13.8 2Z" /></symbol>
+      <symbol id="t-fire" viewBox="0 0 24 24"><path class="icon-fill" d="M12.4 2.5c.6 3-1.3 4.6-2.9 6.2-1.4 1.4-2.5 3-2.5 5.1a5.5 5.5 0 0 0 11 0c0-2.7-1.4-4.6-3-6.4-.2 1.4-.9 2.3-1.9 2.6.3-2.7-.2-5.1-.7-7.5Z" /></symbol>
+      <symbol id="t-water" viewBox="0 0 24 24"><path class="icon-fill" d="M12 2.8S5.2 10.4 5.2 14.6a6.8 6.8 0 0 0 13.6 0C18.8 10.4 12 2.8 12 2.8Z" /></symbol>
+      <symbol id="t-grass" viewBox="0 0 24 24"><path class="icon-fill" d="M19.8 3.2C11 3.4 4.8 7.3 4.8 14.2c0 2.4 1.4 4.3 1.4 4.3s2.2-5.3 7.1-8.3c-3.6 3.1-5.5 6.5-6 8.9 1.4.5 3.3.6 4.9-.1 5.2-2.2 8-8.5 7.6-15.8Z" /></symbol>
+      <symbol id="t-flying" viewBox="0 0 24 24"><path d="M21.5 5.5C14 4 7.5 7.4 4.5 13.5L2.5 19l5.3-2c5.5-2 11-4.8 13.7-11.5Zm-13 9.5 6.5-5.2" /></symbol>
+      <symbol id="t-poison" viewBox="0 0 24 24"><path class="icon-fill" d="M12 3a8 8 0 0 0-8 8c0 3.5 2 5.6 4.5 6.4V21h2.2v-2h2.6v2h2.2v-3.6c2.5-.8 4.5-2.9 4.5-6.4a8 8 0 0 0-8-8Zm-3.2 10.2a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm6.4 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" /></symbol>
+      <symbol id="t-psychic" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="t-ice" viewBox="0 0 24 24">
+        <path d="M12 2.5v19M4 7l16 10M20 7 4 17M9 4.5 12 7l3-2.5M9 19.5 12 17l3 2.5" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Slim sticky top bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand" aria-label="Field Guide — Session home">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" style="flex-shrink: 0;">
+          <rect width="32" height="32" rx="8" fill="var(--color-surface)" stroke="var(--color-line)" />
+          <circle cx="16" cy="16" r="10" fill="var(--color-surface)" stroke="var(--color-ink)" stroke-width="1.8" />
+          <path d="M6 16a10 10 0 0 1 20 0Z" fill="var(--color-accent)" />
+          <path d="M6 16h20" stroke="var(--color-ink)" stroke-width="1.8" />
+          <circle cx="16" cy="16" r="3.6" fill="var(--color-surface)" stroke="var(--color-ink)" stroke-width="1.8" />
+        </svg>
+        <span class="brand-word">Field Guide</span>
+      </a>
+
+      <div class="topbar-right">
+        <nav aria-label="Primary" class="seg-nav">
+          <a href="#top" class="seg-link is-active" aria-current="page">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-pokeball" /></svg>
+            Session
+          </a>
+          <a href="#reference-strip" class="seg-link">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-book" /></svg>
+            Reference
+          </a>
+        </nav>
+
+        <details class="save-wrap">
+          <summary class="icon-btn icon-btn-md icon-btn-ghost" aria-label="Save and data options" title="Save and data options" style="list-style: none; cursor: pointer;">
+            <svg class="icon" aria-hidden="true"><use href="#i-dots" /></svg>
+          </summary>
+          <div class="save-menu" aria-label="Save and data options">
+            <div class="menu-item"><svg class="icon" style="color: var(--color-ink-muted);" aria-hidden="true"><use href="#i-download" /></svg>Export save (.json)</div>
+            <div class="menu-item"><svg class="icon" style="color: var(--color-ink-muted);" aria-hidden="true"><use href="#i-upload" /></svg>Import save…</div>
+            <div class="menu-item"><svg class="icon" style="color: var(--color-ink-muted);" aria-hidden="true"><use href="#i-sparkles" /></svg>Load sample party</div>
+            <div class="menu-divider"></div>
+            <div class="menu-item menu-item-danger"><svg class="icon" aria-hidden="true"><use href="#i-trash" /></svg>Reset all data</div>
+            <p class="menu-foot">Unofficial fan tool · Everything is stored locally in this browser. (Static preview)</p>
+          </div>
+        </details>
+      </div>
     </div>
+  </header>
 
-    <!-- ===== PERSISTENT TRAINER STRIP ===== -->
-    <div class="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-        <!-- Row 1: Identity + Team Dots (tap → trainer edit modal) -->
-        <div
-            data-tap
-            onclick="alert('Trainer header tapped → opens trainer edit modal (name, class, level, attributes, HP, inventory)')"
-            class="flex items-center justify-between mb-2"
-        >
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 bg-zinc-800 rounded flex items-center justify-center text-lg border border-zinc-700">
-                    🧙‍♂️
-                </div>
-                <div>
-                    <div class="text-sm font-bold text-white leading-tight">Prof. Oak</div>
-                    <div class="text-[10px] text-zinc-500">Researcher • Lv 20</div>
-                </div>
-            </div>
-            <div class="flex items-center gap-2">
-                <!-- Team Status Dots (status conditions only: green=healthy, colored=condition) -->
-                <div class="flex gap-1">
-                    <div class="w-2.5 h-2.5 rounded-full bg-green-500" title="Blastoise"></div>
-                    <div class="w-2.5 h-2.5 rounded-full bg-green-500" title="Venusaur"></div>
-                    <div class="w-2.5 h-2.5 rounded-full bg-green-500" title="Charizard"></div>
-                    <div class="w-2.5 h-2.5 rounded-full bg-purple-500" title="Arbok: Poisoned"></div>
-                    <div class="w-2.5 h-2.5 rounded-full bg-zinc-500" title="Pikachu: Fainted"></div>
-                    <div class="w-2.5 h-2.5 rounded-full bg-zinc-700" title="Empty"></div>
-                </div>
-                <svg class="chevron w-4 h-4 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-            </div>
+  <main class="page-shell stack" id="main-content">
+
+    <!-- 1. Trainer cover card (TrainerStrip anatomy) -->
+    <section aria-label="Trainer summary" class="trainer-strip">
+      <div class="trainer-top" style="margin-bottom: 12px;">
+        <div class="profile-btn" aria-label="Trainer profile preview: Ash, Ace Trainer, level 6">
+          <span class="monogram">A</span>
+          <span class="profile-text">
+            <span class="trainer-name" style="display: block;">Ash</span>
+            <span class="trainer-meta" style="display: block;">Ace Trainer · <span class="tabular">Lv 6</span></span>
+          </span>
+          <svg class="icon" style="color: var(--color-ink-subtle); margin-left: auto;" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--color-line); background: rgb(237 231 218 / 0.45); border-radius: 16px; padding: 6px 12px;">
+        <span style="font-size: 12px; font-weight: 600; color: var(--color-ink-muted);">Team <span class="tabular" style="font-weight: 400; color: var(--color-ink-subtle);">4/6</span></span>
+        <div class="pips" aria-label="Party 4 of 6">
+          <a href="#card-sparky" class="pip" style="box-shadow: inset 0 0 0 2px #22704A; border-color: transparent;" title="Sparky" aria-label="Sparky — HP 54 of 62. Jump to card">
+            <span class="pip-inner" style="background: #FBF3D0; color: #7A5B00;">
+              <svg class="icon" style="width: 15px; height: 15px;" aria-hidden="true"><use href="#t-electric" /></svg>
+            </span>
+          </a>
+          <a href="#card-blaze" class="pip" style="box-shadow: inset 0 0 0 2px #C62828; border-color: transparent;" title="Blaze" aria-label="Blaze — HP 21 of 110. Jump to card">
+            <span class="pip-inner" style="background: #FCE8E2; color: #B33419;">
+              <svg class="icon" style="width: 15px; height: 15px;" aria-hidden="true"><use href="#t-fire" /></svg>
+            </span>
+          </a>
+          <a href="#card-ivy" class="pip" style="box-shadow: inset 0 0 0 2px #22704A; border-color: transparent;" title="Ivy" aria-label="Ivy — HP 36 of 48, Poisoned. Jump to card">
+            <span class="pip-inner" style="background: #E5F4E6; color: #23703B;">
+              <svg class="icon" style="width: 15px; height: 15px;" aria-hidden="true"><use href="#t-grass" /></svg>
+            </span>
+            <span class="pip-dot" style="background: #8E44AD;" aria-hidden="true"></span>
+          </a>
+          <a href="#card-squirtle" class="pip" style="box-shadow: inset 0 0 0 2px #B5ADA0; border-color: transparent;" title="Squirtle" aria-label="Squirtle — HP 0 of 44, fainted. Jump to card">
+            <span class="pip-inner" style="background: #E3F0FC; color: #1D5DA8; filter: grayscale(1); opacity: 0.5;">
+              <svg class="icon" style="width: 15px; height: 15px;" aria-hidden="true"><use href="#t-water" /></svg>
+            </span>
+          </a>
+          <span class="pip pip-empty" aria-hidden="true">+</span>
+          <span class="pip pip-empty" aria-hidden="true">+</span>
+        </div>
+      </div>
+
+      <div class="stat-cells" style="margin-top: 12px;">
+        <div class="stat-cell" aria-label="Trainer HP 43 of 58">
+          <span class="stat-label">HP</span>
+          <span class="stat-value tabular">43<span style="font-size: 13px; font-weight: 500; color: var(--color-ink-subtle);">/58</span></span>
+          <div class="bar bar-xs" style="margin-top: 8px;" role="progressbar" aria-label="Trainer HP" aria-valuemin="0" aria-valuemax="58" aria-valuenow="43">
+            <div class="bar-fill" style="width: 74%; background: var(--color-hp-high-bar);"></div>
+          </div>
         </div>
 
-        <!-- Row 2: HP + Pokédollars + Inventory (each independently tappable) -->
-        <div class="grid grid-cols-3 gap-2">
-            <div
-                data-tap
-                onclick="alert('Trainer HP tapped → opens StatAdjustSheet (trainer HP drag + damage buttons)')"
-                class="bg-zinc-800/50 rounded p-2 text-center"
-            >
-                <div class="text-[10px] text-zinc-500 uppercase">HP</div>
-                <div class="text-sm font-bold text-green-400 font-mono">45/50</div>
-            </div>
-            <div
-                data-tap
-                onclick="alert('Pokédollars tapped → inline edit (number input to adjust dollars)')"
-                class="bg-zinc-800/50 rounded p-2 text-center"
-            >
-                <div class="text-[10px] text-zinc-500 uppercase">₽okédollars</div>
-                <div class="text-sm font-bold text-amber-400 font-mono">₽ 12,400</div>
-            </div>
-            <div
-                data-tap
-                onclick="alert('Items tapped → opens trainer inventory modal (add/use/remove items)')"
-                class="bg-zinc-800/50 rounded p-2 text-center"
-            >
-                <div class="text-[10px] text-zinc-500 uppercase">Items</div>
-                <div class="text-sm font-bold text-white font-mono">12</div>
-            </div>
+        <div class="stat-cell" aria-label="Pokédollars 6,400">
+          <span class="stat-label">Pokédollars</span>
+          <span class="stat-value">
+            <svg class="icon" style="width: 16px; height: 16px; color: var(--color-accent);" aria-hidden="true"><use href="#i-coin" /></svg>
+            <span class="tabular">6,400</span>
+          </span>
+          <span class="stat-sub">Spend or add</span>
         </div>
 
-        <!-- Row 3: Attributes (condensed) — tap → trainer edit modal -->
-        <div
-            data-tap
-            onclick="alert('Attributes row tapped → opens trainer edit modal (adjust attributes)')"
-            class="flex justify-between mt-2 pt-2 border-t border-zinc-800"
-        >
-            <span class="text-[10px] text-zinc-500">STR <span class="text-zinc-300 font-bold">14</span></span>
-            <span class="text-[10px] text-zinc-500">DEX <span class="text-zinc-300 font-bold">12</span></span>
-            <span class="text-[10px] text-zinc-500">CON <span class="text-zinc-300 font-bold">16</span></span>
-            <span class="text-[10px] text-zinc-500">INT <span class="text-zinc-300 font-bold">10</span></span>
-            <span class="text-[10px] text-zinc-500">WIS <span class="text-zinc-300 font-bold">13</span></span>
-            <span class="text-[10px] text-zinc-500">CHA <span class="text-zinc-300 font-bold">11</span></span>
+        <div class="stat-cell" aria-label="Bag with 21 items across 5 stacks">
+          <span class="stat-label">Bag</span>
+          <span class="stat-value">
+            <svg class="icon" style="width: 16px; height: 16px; color: var(--color-ink-muted);" aria-hidden="true"><use href="#i-bag" /></svg>
+            <span class="tabular">21</span>
+          </span>
+          <span class="stat-sub">5 stacks</span>
         </div>
-    </div>
+      </div>
 
-    <!-- ===== ROSTER HEADER ===== -->
-    <div class="flex justify-between items-center">
-        <h2 class="text-xs text-zinc-500 uppercase tracking-wider">Roster</h2>
-        <span class="text-[10px] text-zinc-600">5 / 6</span>
-    </div>
+      <div class="trainer-abilities" aria-label="Trainer ability modifiers">
+        <span class="ability-mini"><span class="ability-short">STR</span><span class="ability-val tabular">+2</span></span>
+        <span class="ability-mini"><span class="ability-short">DEX</span><span class="ability-val tabular">+1</span></span>
+        <span class="ability-mini"><span class="ability-short">CON</span><span class="ability-val tabular">+2</span></span>
+        <span class="ability-mini"><span class="ability-short">INT</span><span class="ability-val tabular">+1</span></span>
+        <span class="ability-mini"><span class="ability-short">WIS</span><span class="ability-val tabular">+1</span></span>
+        <span class="ability-mini"><span class="ability-short">CHA</span><span class="ability-val tabular">+2</span></span>
+      </div>
+    </section>
 
-    <!-- ===== POKÉMON CARDS ===== -->
-    <div class="space-y-3">
+    <!-- 2. Party header + Pokemon cards -->
+    <section aria-label="Pokémon party">
+      <div class="party-header">
+        <div class="party-heading">
+          <h1 class="party-title">Party</h1>
+          <span class="count-pill tabular">4 / 6</span>
+        </div>
+        <div class="party-actions">
+          <button type="button" class="btn btn-secondary btn-sm">
+            <svg class="icon" style="width: 15px; height: 15px;" aria-hidden="true"><use href="#i-refresh" /></svg>
+            Restore PP
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" style="height: 40px; padding: 0 14px; font-size: 13px;">
+            <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use href="#i-plus" /></svg>
+            Add Pokémon
+          </button>
+        </div>
+      </div>
 
-        <!-- Unit 1: Blastoise — Healthy -->
-        <div class="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-            <!-- ===== HEADER ROW (tap → expanded modal) ===== -->
-            <div
-                data-tap
-                data-tap-header
-                onclick="alert('Header tapped → opens PokemonExpandedModal (full details, edit, delete, manage attacks)')"
-                class="flex items-center justify-between mb-2"
-            >
-                <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 bg-zinc-800 rounded flex items-center justify-center text-lg border border-zinc-700">
-                        🐢
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-sm font-bold text-white leading-tight">Blastoise</span>
-                            <div class="flex flex-col">
-                                <!-- ===== XP UNDERLINE (tap → XP adjust) ===== -->
-                                <div
-                                    data-tap
-                                    onclick="event.stopPropagation(); alert('XP underline tapped → opens StatAdjustSheet (XP tab)')"
-                                    class="flex flex-col"
-                                >
-                                    <span class="text-[10px] text-zinc-500 uppercase leading-none">Lv 14</span>
-                                    <div class="w-12 h-0.5 bg-zinc-800 overflow-hidden mt-0.5">
-                                        <div class="h-full bg-blue-500" style="width: 60%"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="text-[10px] text-zinc-500">Water</span>
-                        </div>
-                    </div>
-                </div>
-                <svg class="chevron w-4 h-4 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
+      <div class="party-grid">
+
+        <!-- (a) Sparky / Pikachu — healthy, 3 attacks + Add slot -->
+        <article id="card-sparky" aria-label="Sparky" class="pokemon-card">
+          <button type="button" class="card-header" aria-label="Open Sparky details (preview)">
+            <div class="sprite-tile" style="background: #FBF3D0; color: #7A5B00;">
+              <svg class="icon" style="width: 32px; height: 32px;" aria-hidden="true"><use href="#t-electric" /></svg>
             </div>
-
-            <!-- ===== STATUS ROW (tap → QuickStatusDropdown) ===== -->
-            <div class="flex items-center gap-2 mb-2">
-                <span
-                    data-tap
-                    onclick="alert('Status tapped → opens QuickStatusDropdown (set status condition)')"
-                    class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] rounded bg-zinc-800/50 text-zinc-500 border border-zinc-700 uppercase cursor-pointer"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
-                    Status
+            <div class="card-head-text">
+              <div class="card-name-row">
+                <h2 class="card-name">Sparky</h2>
+                <svg class="icon" style="width: 18px; height: 18px; margin-top: 2px; color: var(--color-ink-subtle);" aria-hidden="true"><use href="#i-chevron-right" /></svg>
+              </div>
+              <p class="card-species">Pikachu</p>
+              <div class="type-row">
+                <span class="type-badge" style="background: #FBF3D0; color: #7A5B00;">
+                  <svg class="icon icon-xs" aria-hidden="true"><use href="#t-electric" /></svg>Electric
                 </span>
+              </div>
             </div>
+          </button>
 
-            <!-- ===== HP BAR (tap → HP adjust) ===== -->
-            <div
-                data-tap
-                onclick="alert('HP bar tapped → opens StatAdjustSheet (HP drag + damage buttons)')"
-                class="flex items-center gap-2 mb-2"
-            >
-                <span class="text-[10px] text-zinc-500 w-6">HP</span>
-                <div class="flex-1 h-2 bg-zinc-800 rounded-full overflow-hidden">
-                    <div class="h-full bg-green-500 rounded-full" style="width: 100%"></div>
-                </div>
-                <span class="text-[10px] text-zinc-300 w-14 text-right font-mono">100/100</span>
+          <div class="hp-row">
+            <div class="hp-bar-block">
+              <div class="hp-bar-labels"><span class="hp-label-upper">HP</span><span class="tabular">87%</span></div>
+              <div class="bar bar-md" style="margin-top: 4px;" role="progressbar" aria-label="Sparky HP bar" aria-valuemin="0" aria-valuemax="62" aria-valuenow="54">
+                <div class="bar-fill" style="width: 87.1%; background: var(--color-hp-high-bar);"></div>
+              </div>
             </div>
+            <button type="button" class="icon-btn icon-btn-md icon-btn-subtle" aria-label="Deal 1 damage to Sparky" title="Deal 1 damage to Sparky">
+              <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use href="#i-minus" /></svg>
+            </button>
+            <button type="button" class="hp-readout tabular" aria-label="Adjust HP for Sparky, currently 54 of 62">54<span class="hp-max-part">/62</span></button>
+            <button type="button" class="icon-btn icon-btn-md icon-btn-subtle" aria-label="Heal 1 HP for Sparky" title="Heal 1 HP for Sparky">
+              <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use href="#i-plus" /></svg>
+            </button>
+          </div>
 
-            <!-- Stats Row: AC + Attributes -->
-            <div class="flex items-center justify-between mb-2 text-[10px] text-zinc-500">
-                <span>🛡️ <span class="text-zinc-300 font-bold">18</span></span>
-                <div class="flex gap-2">
-                    <span>STR <span class="text-zinc-300 font-bold">12</span></span>
-                    <span>DEX <span class="text-zinc-300 font-bold">14</span></span>
-                    <span>CON <span class="text-zinc-300 font-bold">16</span></span>
-                    <span>INT <span class="text-zinc-300 font-bold">8</span></span>
-                    <span>WIS <span class="text-zinc-300 font-bold">10</span></span>
-                    <span>CHA <span class="text-zinc-300 font-bold">10</span></span>
-                </div>
+          <div class="xp-row" aria-label="Sparky XP, level 12, 180 of 469 XP">
+            <span class="xp-level-pill tabular">Lv 12</span>
+            <div class="bar bar-xs" style="flex: 1;" role="progressbar" aria-label="Sparky XP" aria-valuemin="0" aria-valuemax="469" aria-valuenow="180">
+              <div class="bar-fill" style="width: 38.38%; background: var(--color-xp-bar);"></div>
             </div>
+            <span class="xp-text tabular">180/469</span>
+          </div>
 
-            <!-- ===== ATTACKS: 2x2 Grid (tap → use, + Add → add modal) ===== -->
-            <div class="grid grid-cols-2 gap-1.5">
-                <button
-                    data-tap
-                    onclick="alert('Attack tapped → decrements PP (Hydro Pump: 5→4)')"
-                    class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded px-2 py-1.5 text-left transition-colors"
-                >
-                    <div class="text-[11px] text-white font-medium truncate">Hydro Pump</div>
-                    <div class="text-[9px] text-zinc-500">PP 5/8</div>
+          <div class="status-row" aria-label="Status for Sparky: No conditions">
+            <span class="status-idle">+ Status</span>
+          </div>
+
+          <div class="stats-strip" aria-label="Armor Class and ability modifiers">
+            <div class="stats-cell"><span class="stats-key"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-shield" /></svg>AC</span><span class="stats-val tabular">14</span></div>
+            <div class="stats-cell"><span class="stats-key">STR</span><span class="stats-val tabular">-1</span></div>
+            <div class="stats-cell"><span class="stats-key">DEX</span><span class="stats-val tabular">+3</span></div>
+            <div class="stats-cell"><span class="stats-key">CON</span><span class="stats-val tabular">+1</span></div>
+            <div class="stats-cell"><span class="stats-key">INT</span><span class="stats-val tabular">+1</span></div>
+            <div class="stats-cell"><span class="stats-key">WIS</span><span class="stats-val tabular">+1</span></div>
+            <div class="stats-cell"><span class="stats-key">CHA</span><span class="stats-val tabular">+1</span></div>
+          </div>
+
+          <div class="moves-block">
+            <div class="moves-grid">
+              <div class="move-tile">
+                <button type="button" class="move-main" aria-label="Use Thunderbolt, 10 of 15 PP remaining">
+                  <span class="move-name">Thunderbolt</span>
+                  <span class="move-meta"><span class="tabular">d10+5</span><span>·</span><span>Action</span></span>
+                  <span class="move-pp-row"><span class="move-pp tabular">10<span class="move-pp-max">/15</span></span></span>
                 </button>
-                <button
-                    data-tap
-                    onclick="alert('Attack tapped → decrements PP (Bite: 25→24)')"
-                    class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded px-2 py-1.5 text-left transition-colors"
-                >
-                    <div class="text-[11px] text-white font-medium truncate">Bite</div>
-                    <div class="text-[9px] text-zinc-500">PP 25/25</div>
+                <button type="button" class="move-edit" aria-label="Edit attack" title="Edit attack"><svg class="icon" style="width: 14px; height: 14px;"><use href="#i-sliders" /></svg></button>
+              </div>
+
+              <div class="move-tile">
+                <button type="button" class="move-main" aria-label="Use Quick Attack, 20 of 20 PP remaining">
+                  <span class="move-name">Quick Attack</span>
+                  <span class="move-meta"><span class="tabular">d4+5</span><span>·</span><span>Bonus</span></span>
+                  <span class="move-pp-row"><span class="move-pp tabular">20<span class="move-pp-max">/20</span></span></span>
                 </button>
-                <button
-                    data-tap
-                    onclick="alert('Attack tapped → decrements PP (Protect: 10→9)')"
-                    class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded px-2 py-1.5 text-left transition-colors"
-                >
-                    <div class="text-[11px] text-white font-medium truncate">Protect</div>
-                    <div class="text-[9px] text-zinc-500">PP 10/10</div>
+                <button type="button" class="move-edit" aria-label="Edit attack" title="Edit attack"><svg class="icon" style="width: 14px; height: 14px;"><use href="#i-sliders" /></svg></button>
+              </div>
+
+              <div class="move-tile">
+                <button type="button" class="move-main" aria-label="Use Iron Tail, 6 of 15 PP remaining">
+                  <span class="move-name">Iron Tail</span>
+                  <span class="move-meta"><span class="tabular">d10+3</span><span>·</span><span>Action</span></span>
+                  <span class="move-pp-row"><span class="move-pp tabular">6<span class="move-pp-max">/15</span></span></span>
                 </button>
-                <button
-                    data-tap
-                    onclick="alert('+ Add tapped → opens AddAttackModal at slot 4')"
-                    class="bg-zinc-800/50 border border-zinc-700/50 border-dashed rounded px-2 py-1.5 text-left text-zinc-600 hover:bg-zinc-800"
-                >
-                    <div class="text-[11px] font-medium">+ Add</div>
-                </button>
+                <button type="button" class="move-edit" aria-label="Edit attack" title="Edit attack"><svg class="icon" style="width: 14px; height: 14px;"><use href="#i-sliders" /></svg></button>
+              </div>
             </div>
+            <button type="button" class="add-attack-btn"><svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use href="#i-plus" /></svg> Add attack <span class="tabular" style="font-weight: 400; color: var(--color-ink-subtle);">(3/4)</span></button>
+          </div>
+        </article>
+
+        <!-- (b) Blaze / Charizard — low HP + 0 PP Flamethrower -->
+        <article id="card-blaze" aria-label="Blaze" class="pokemon-card is-low-hp">
+          <button type="button" class="card-header" aria-label="Open Blaze details (preview)">
+            <div class="sprite-tile" style="background: #FCE8E2; color: #B33419;">
+              <svg class="icon" style="width: 32px; height: 32px;" aria-hidden="true"><use href="#t-fire" /></svg>
+            </div>
+            <div class="card-head-text">
+              <div class="card-name-row">
+                <h2 class="card-name">Blaze</h2>
+                <svg class="icon" style="width: 18px; height: 18px; margin-top: 2px; color: var(--color-ink-subtle);" aria-hidden="true"><use href="#i-chevron-right" /></svg>
+              </div>
+              <p class="card-species">Charizard</p>
+              <div class="type-row">
+                <span class="type-badge" style="background: #FCE8E2; color: #B33419;">
+                  <svg class="icon icon-xs" aria-hidden="true"><use href="#t-fire" /></svg>Fire
+                </span>
+                <span class="type-badge" style="background: #EAEEFB; color: #46539C;">
+                  <svg class="icon icon-xs" aria-hidden="true"><use href="#t-flying" /></svg>Flying
+                </span>
+              </div>
+            </div>
+          </button>
+
+          <div class="hp-row">
+            <div class="hp-bar-block">
+              <div class="hp-bar-labels"><span class="hp-label-upper">HP</span><span class="tabular">19%</span></div>
+              <div class="bar bar-md" style="margin-top: 4px;" role="progressbar" aria-label="Blaze HP bar" aria-valuemin="0" aria-valuemax="110" aria-valuenow="21">
+                <div class="bar-fill" style="width: 19.09%; background: var(--color-hp-low-bar);"></div>
+              </div>
+            </div>
+            <button type="button" class="icon-btn icon-btn-md icon-btn-subtle" aria-label="Deal 1 damage to Blaze" title="Deal 1 damage to Blaze">
+              <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use href="#i-minus" /></svg>
+            </button>
+            <button type="button" class="hp-readout tabular" style="color: var(--color-hp-low);" aria-label="Adjust HP for Blaze, currently 21 of 110">21<span class="hp-max-part">/110</span></button>
+            <button type="button" class="icon-btn icon-btn-md icon-btn-subtle" aria-label="Heal 1 HP for Blaze" title="Heal 1 HP for Blaze">
+              <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use href="#i-plus" /></svg>
+            </button>
+          </div>
+
+          <div class="xp-row" aria-label="Blaze XP, level 18, 420 of 1027 XP">
+            <span class="xp-level-pill tabular">Lv 18</span>
+            <div class="bar bar-xs" style="flex: 1;" role="progressbar" aria-label="Blaze XP" aria-valuemin="0" aria-valuemax="1027" aria-valuenow="420">
+              <div class="bar-fill" style="width: 40.9%; background: var(--color-xp-bar);"></div>
+            </div>
+            <span class="xp-text tabular">420/1027</span>
+          </div>
+
+          <div class="status-row" aria-label="Status for Blaze: No conditions (low HP shown by bar, not a fake status)">
+            <span class="status-idle">+ Status</span>
+          </div>
+
+          <div class="stats-strip" aria-label="Armor Class and ability modifiers">
+            <div class="stats-cell"><span class="stats-key"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-shield" /></svg>AC</span><span class="stats-val tabular">15</span></div>
+            <div class="stats-cell"><span class="stats-key">STR</span><span class="stats-val tabular">+3</span></div>
+            <div class="stats-cell"><span class="stats-key">DEX</span><span class="stats-val tabular">+2</span></div>
+            <div class="stats-cell"><span class="stats-key">CON</span><span class="stats-val tabular">+2</span></div>
+            <div class="stats-cell"><span class="stats-key">INT</span><span class="stats-val tabular">+2</span></div>
+            <div class="stats-cell"><span class="stats-key">WIS</span><span class="stats-val tabular">+1</span></div>
+            <div class="stats-cell"><span class="stats-key">CHA</span><span class="stats-val tabular">+2</span></div>
+          </div>
+
+          <div class="moves-block">
+            <div class="moves-grid">
+              <div class="move-tile is-empty-pp">
+                <button type="button" class="move-main" data-open-sheet aria-label="Flamethrower is out of PP — restore PP">
+                  <span class="move-name">Flamethrower</span>
+                  <span class="move-meta"><span class="tabular">d10+6</span><span>·</span><span>Action</span></span>
+                  <span class="move-pp-row">
+                    <span class="move-pp is-zero tabular">0<span class="move-pp-max">/15</span></span>
+                    <span class="move-restore">Restore</span>
+                  </span>
+                </button>
+                <button type="button" class="move-edit" data-open-sheet aria-label="Edit Flamethrower" title="Edit Flamethrower">
+                  <svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use href="#i-sliders" /></svg>
+                </button>
+              </div>
+
+              <div class="move-tile">
+                <button type="button" class="move-main" aria-label="Use Air Slash, 15 of 15 PP remaining">
+                  <span class="move-name">Air Slash</span>
+                  <span class="move-meta"><span class="tabular">d10+5</span><span>·</span><span>Action</span></span>
+                  <span class="move-pp-row"><span class="move-pp tabular">15<span class="move-pp-max">/15</span></span></span>
+                </button>
+                <button type="button" class="move-edit" aria-label="Edit attack" title="Edit attack"><svg class="icon" style="width: 14px; height: 14px;"><use href="#i-sliders" /></svg></button>
+              </div>
+            </div>
+            <button type="button" class="add-attack-btn"><svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use href="#i-plus" /></svg> Add attack <span class="tabular" style="font-weight: 400; color: var(--color-ink-subtle);">(2/4)</span></button>
+          </div>
+        </article>
+
+        <!-- (c) Ivy / Bulbasaur — Poisoned + Confused -->
+        <article id="card-ivy" aria-label="Ivy" class="pokemon-card">
+          <button type="button" class="card-header" aria-label="Open Ivy details (preview)">
+            <div class="sprite-tile" style="background: #E5F4E6; color: #23703B;">
+              <svg class="icon" style="width: 32px; height: 32px;" aria-hidden="true"><use href="#t-grass" /></svg>
+            </div>
+            <div class="card-head-text">
+              <div class="card-name-row">
+                <h2 class="card-name">Ivy</h2>
+                <svg class="icon" style="width: 18px; height: 18px; margin-top: 2px; color: var(--color-ink-subtle);" aria-hidden="true"><use href="#i-chevron-right" /></svg>
+              </div>
+              <p class="card-species">Bulbasaur</p>
+              <div class="type-row">
+                <span class="type-badge" style="background: #E5F4E6; color: #23703B;">
+                  <svg class="icon icon-xs" aria-hidden="true"><use href="#t-grass" /></svg>Grass
+                </span>
+                <span class="type-badge" style="background: #F4E6F7; color: #7B2C8F;">
+                  <svg class="icon icon-xs" aria-hidden="true"><use href="#t-poison" /></svg>Poison
+                </span>
+              </div>
+            </div>
+          </button>
+
+          <div class="hp-row">
+            <div class="hp-bar-block">
+              <div class="hp-bar-labels"><span class="hp-label-upper">HP</span><span class="tabular">75%</span></div>
+              <div class="bar bar-md" style="margin-top: 4px;" role="progressbar" aria-label="Ivy HP bar" aria-valuemin="0" aria-valuemax="48" aria-valuenow="36">
+                <div class="bar-fill" style="width: 75%; background: var(--color-hp-high-bar);"></div>
+              </div>
+            </div>
+            <button type="button" class="icon-btn icon-btn-md icon-btn-subtle" aria-label="Deal 1 damage to Ivy" title="Deal 1 damage to Ivy">
+              <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use href="#i-minus" /></svg>
+            </button>
+            <button type="button" class="hp-readout tabular" aria-label="Adjust HP for Ivy, currently 36 of 48">36<span class="hp-max-part">/48</span></button>
+            <button type="button" class="icon-btn icon-btn-md icon-btn-subtle" aria-label="Heal 1 HP for Ivy" title="Heal 1 HP for Ivy">
+              <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use href="#i-plus" /></svg>
+            </button>
+          </div>
+
+          <div class="xp-row" aria-label="Ivy XP, level 8, 90 of 217 XP">
+            <span class="xp-level-pill tabular">Lv 8</span>
+            <div class="bar bar-xs" style="flex: 1;" role="progressbar" aria-label="Ivy XP" aria-valuemin="0" aria-valuemax="217" aria-valuenow="90">
+              <div class="bar-fill" style="width: 41.47%; background: var(--color-xp-bar);"></div>
+            </div>
+            <span class="xp-text tabular">90/217</span>
+          </div>
+
+          <div class="status-row" aria-label="Status for Ivy: Poisoned, Confused. Tap to change">
+            <span class="status-pill" style="background: #F4E6F7; color: #7B2C8F;">
+              <span class="status-dot" style="background: #8E44AD;" aria-hidden="true"></span>Poisoned
+            </span>
+            <span class="status-pill" style="background: #FBF0DC; color: #8C5300;">
+              <span class="status-dot" style="background: #D98A0B;" aria-hidden="true"></span>Confused
+            </span>
+          </div>
+
+          <div class="stats-strip" aria-label="Armor Class and ability modifiers">
+            <div class="stats-cell"><span class="stats-key"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-shield" /></svg>AC</span><span class="stats-val tabular">13</span></div>
+            <div class="stats-cell"><span class="stats-key">STR</span><span class="stats-val tabular">+0</span></div>
+            <div class="stats-cell"><span class="stats-key">DEX</span><span class="stats-val tabular">+0</span></div>
+            <div class="stats-cell"><span class="stats-key">CON</span><span class="stats-val tabular">+2</span></div>
+            <div class="stats-cell"><span class="stats-key">INT</span><span class="stats-val tabular">+1</span></div>
+            <div class="stats-cell"><span class="stats-key">WIS</span><span class="stats-val tabular">+2</span></div>
+            <div class="stats-cell"><span class="stats-key">CHA</span><span class="stats-val tabular">+0</span></div>
+          </div>
+
+          <div class="moves-block">
+            <div class="moves-grid">
+              <div class="move-tile">
+                <button type="button" class="move-main" aria-label="Use Vine Whip, 25 of 25 PP remaining">
+                  <span class="move-name">Vine Whip</span>
+                  <span class="move-meta"><span class="tabular">d6+4</span><span>·</span><span>Action</span></span>
+                  <span class="move-pp-row"><span class="move-pp tabular">25<span class="move-pp-max">/25</span></span></span>
+                </button>
+                <button type="button" class="move-edit" aria-label="Edit attack" title="Edit attack"><svg class="icon" style="width: 14px; height: 14px;"><use href="#i-sliders" /></svg></button>
+              </div>
+
+              <div class="move-tile">
+                <button type="button" class="move-main" aria-label="Use Sleep Powder, 15 of 15 PP remaining">
+                  <span class="move-name">Sleep Powder</span>
+                  <span class="move-meta"><span class="tabular">+3</span><span>·</span><span>Action</span></span>
+                  <span class="move-pp-row"><span class="move-pp tabular">15<span class="move-pp-max">/15</span></span></span>
+                </button>
+                <button type="button" class="move-edit" aria-label="Edit attack" title="Edit attack"><svg class="icon" style="width: 14px; height: 14px;"><use href="#i-sliders" /></svg></button>
+              </div>
+            </div>
+            <button type="button" class="add-attack-btn"><svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use href="#i-plus" /></svg> Add attack <span class="tabular" style="font-weight: 400; color: var(--color-ink-subtle);">(2/4)</span></button>
+          </div>
+        </article>
+
+        <!-- (d) Squirtle — Fainted at 0/44 HP -->
+        <article id="card-squirtle" aria-label="Squirtle" class="pokemon-card">
+          <button type="button" class="card-header" aria-label="Open Squirtle details (preview)">
+            <div class="sprite-tile is-fainted" style="background: #E3F0FC; color: #1D5DA8;">
+              <svg class="icon" style="width: 32px; height: 32px;" aria-hidden="true"><use href="#t-water" /></svg>
+            </div>
+            <div class="card-head-text">
+              <div class="card-name-row">
+                <h2 class="card-name is-fainted">Squirtle</h2>
+                <svg class="icon" style="width: 18px; height: 18px; margin-top: 2px; color: var(--color-ink-subtle);" aria-hidden="true"><use href="#i-chevron-right" /></svg>
+              </div>
+              <div class="type-row">
+                <span class="type-badge" style="background: #E3F0FC; color: #1D5DA8;">
+                  <svg class="icon icon-xs" aria-hidden="true"><use href="#t-water" /></svg>Water
+                </span>
+              </div>
+            </div>
+          </button>
+
+          <div class="hp-row">
+            <div class="hp-bar-block">
+              <div class="hp-bar-labels"><span class="hp-label-upper">HP</span><span class="tabular">0%</span></div>
+              <div class="bar bar-md" style="margin-top: 4px;" role="progressbar" aria-label="Squirtle HP bar" aria-valuemin="0" aria-valuemax="44" aria-valuenow="0">
+                <div class="bar-fill" style="width: 0%; background: var(--color-hp-fainted);"></div>
+              </div>
+            </div>
+            <button type="button" class="icon-btn icon-btn-md icon-btn-subtle" disabled aria-label="Deal 1 damage to Squirtle" title="Fainted — HP already 0">
+              <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use href="#i-minus" /></svg>
+            </button>
+            <button type="button" class="hp-readout tabular" style="color: var(--color-ink-muted);" aria-label="Adjust HP for Squirtle, currently 0 of 44 — open HP to revive">0<span class="hp-max-part">/44</span></button>
+            <button type="button" class="icon-btn icon-btn-md icon-btn-subtle" aria-label="Heal 1 HP for Squirtle" title="Heal 1 HP for Squirtle (revives)">
+              <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use href="#i-plus" /></svg>
+            </button>
+          </div>
+
+          <div class="xp-row" aria-label="Squirtle XP, level 7, 40 of 169 XP (XP retained while fainted)">
+            <span class="xp-level-pill tabular">Lv 7</span>
+            <div class="bar bar-xs" style="flex: 1;" role="progressbar" aria-label="Squirtle XP" aria-valuemin="0" aria-valuemax="169" aria-valuenow="40">
+              <div class="bar-fill" style="width: 23.67%; background: var(--color-xp-bar);"></div>
+            </div>
+            <span class="xp-text tabular">40/169</span>
+          </div>
+
+          <div class="status-row" aria-label="Status for Squirtle: Fainted. Tap to open status or revive options">
+            <span class="status-pill status-pill-fainted">
+              <span class="status-dot" style="background: var(--color-hp-fainted);" aria-hidden="true"></span>Fainted
+            </span>
+          </div>
+
+          <div class="stats-strip" aria-label="Armor Class and ability modifiers">
+            <div class="stats-cell"><span class="stats-key"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-shield" /></svg>AC</span><span class="stats-val tabular">14</span></div>
+            <div class="stats-cell"><span class="stats-key">STR</span><span class="stats-val tabular">+1</span></div>
+            <div class="stats-cell"><span class="stats-key">DEX</span><span class="stats-val tabular">+0</span></div>
+            <div class="stats-cell"><span class="stats-key">CON</span><span class="stats-val tabular">+2</span></div>
+            <div class="stats-cell"><span class="stats-key">INT</span><span class="stats-val tabular">+0</span></div>
+            <div class="stats-cell"><span class="stats-key">WIS</span><span class="stats-val tabular">+1</span></div>
+            <div class="stats-cell"><span class="stats-key">CHA</span><span class="stats-val tabular">+1</span></div>
+          </div>
+
+          <div class="moves-block">
+            <div class="moves-grid">
+              <div class="move-tile" style="background: rgba(237, 231, 218, 0.4);">
+                <button type="button" class="move-main" disabled aria-label="Water Gun, disabled while Squirtle is fainted">
+                  <span class="move-name">Water Gun</span>
+                  <span class="move-meta"><span class="tabular">d6+3</span><span>·</span><span>Action</span></span>
+                  <span class="move-pp-row"><span class="move-pp tabular">25<span class="move-pp-max">/25</span></span></span>
+                </button>
+                <button type="button" class="move-edit" aria-label="Edit Water Gun" title="Edit Water Gun">
+                  <svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use href="#i-sliders" /></svg>
+                </button>
+              </div>
+
+              <div class="move-tile" style="background: rgba(237, 231, 218, 0.4);">
+                <button type="button" class="move-main" disabled aria-label="Rapid Spin, disabled while Squirtle is fainted">
+                  <span class="move-name">Rapid Spin</span>
+                  <span class="move-meta"><span class="tabular">d4+1</span><span>·</span><span>Action</span></span>
+                  <span class="move-pp-row"><span class="move-pp tabular">18<span class="move-pp-max">/20</span></span></span>
+                </button>
+                <button type="button" class="move-edit" aria-label="Edit Rapid Spin" title="Edit Rapid Spin">
+                  <svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use href="#i-sliders" /></svg>
+                </button>
+              </div>
+            </div>
+            <button type="button" class="add-attack-btn"><svg class="icon" style="width: 14px; height: 14px;" aria-hidden="true"><use href="#i-plus" /></svg> Add attack <span class="tabular" style="font-weight: 400; color: var(--color-ink-subtle);">(2/4)</span></button>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- 3. Tap target & state legend -->
+    <section aria-label="Interaction and state legend" class="section-card" id="legend">
+      <h2 class="section-heading">How to read the field guide</h2>
+      <p class="section-lead">
+        Visual preview of <strong>Trainer's Field Guide</strong> — warm paper, ink, vermilion interactive accent, and semantic HP/type/status colors kept separate.
+        Production loads <em>Fraunces</em> (display), <em>Outfit</em> (UI), and <em>IBM Plex Mono</em> (tabular numbers) via <code>next/font</code>; this offline file intentionally uses local fallbacks (<code>Georgia, serif</code> / <code>system-ui</code> / <code>monospace</code>) with zero network requests.
+      </p>
+
+      <div class="legend-grid">
+        <div class="legend-box">
+          <div class="legend-box-title">Tap targets &amp; flows</div>
+          <ul class="legend-list">
+            <li><strong>HP <code>−</code> / <code>+</code>:</strong> adjust HP by 1 in one tap without opening a sheet. The <code>−</code> button disables at 0 HP; <code>+</code> stays enabled to heal/revive.</li>
+            <li><strong>HP readout (<code>21/110</code>):</strong> opens the shared HP sheet with damage/heal presets, exact HP input, and one-tap 50% / full revive at 0 HP.</li>
+            <li><strong>Attack main button:</strong> spends 1 PP when PP &gt; 0. At 0 PP it is <em>not</em> a dead button — it opens the Attack sheet with <strong>Restore PP to max</strong>. Click Blaze's <em>Flamethrower</em> tile below to preview that sheet.</li>
+            <li><strong>Sliders icon:</strong> always opens Attack edit; editing fields never refills PP. Each attack tile has two sibling buttons (never nested).</li>
+            <li><strong>Team pips:</strong> ring color = HP tier; colored dot = primary/confusion status; tap jumps to and pulses that card. At 6/6, <strong>Add Pokémon</strong> disables and relabels to <strong>Full (6/6)</strong>.</li>
+          </ul>
+          <div class="chip-row" style="margin-top: 12px;">
+            <button type="button" class="btn btn-primary btn-sm" data-open-sheet>
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-sliders" /></svg>
+              Preview Attack sheet (0 PP → Restore)
+            </button>
+          </div>
         </div>
 
-        <!-- Unit 2: Charizard — Low HP -->
-        <div class="bg-zinc-900 border border-red-900/50 rounded-lg p-3 ring-1 ring-red-500/10">
-            <div
-                data-tap
-                data-tap-header
-                onclick="alert('Header tapped → opens PokemonExpandedModal')"
-                class="flex items-center justify-between mb-2"
-            >
-                <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 bg-zinc-800 rounded flex items-center justify-center text-lg border border-zinc-700">
-                        🐉
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-sm font-bold text-white leading-tight">Charizard</span>
-                            <div
-                                data-tap
-                                onclick="event.stopPropagation(); alert('XP underline tapped → opens StatAdjustSheet (XP tab)')"
-                                class="flex flex-col"
-                            >
-                                <span class="text-[10px] text-zinc-500 uppercase leading-none">Lv 16</span>
-                                <div class="w-12 h-0.5 bg-zinc-800 overflow-hidden mt-0.5">
-                                    <div class="h-full bg-blue-500" style="width: 35%"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="text-[10px] text-orange-400">Fire</span>
-                            <span class="text-[10px] text-zinc-600">/</span>
-                            <span class="text-[10px] text-slate-400">Flying</span>
-                        </div>
-                    </div>
-                </div>
-                <svg class="chevron w-4 h-4 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-            </div>
-
-            <!-- ===== STATUS ROW (tap → QuickStatusDropdown) ===== -->
-            <div class="flex items-center gap-2 mb-2">
-                <span
-                    data-tap
-                    onclick="alert('Status tapped → opens QuickStatusDropdown (set status condition)')"
-                    class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] rounded bg-zinc-800/50 text-zinc-500 border border-zinc-700 uppercase cursor-pointer"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
-                    Status
-                </span>
-            </div>
-
-            <div
-                data-tap
-                onclick="alert('HP bar tapped → opens StatAdjustSheet (HP drag + damage buttons)')"
-                class="flex items-center gap-2 mb-2"
-            >
-                <span class="text-[10px] text-red-400 w-6 font-bold">HP</span>
-                <div class="flex-1 h-2 bg-zinc-800 rounded-full overflow-hidden">
-                    <div class="h-full bg-red-500 rounded-full" style="width: 14%"></div>
-                </div>
-                <span class="text-[10px] text-red-400 w-14 text-right font-mono font-bold">12/85</span>
-            </div>
-
-            <div class="flex items-center justify-between mb-2 text-[10px] text-zinc-500">
-                <span>🛡️ <span class="text-zinc-300 font-bold">14</span></span>
-                <div class="flex gap-2">
-                    <span>STR <span class="text-zinc-300 font-bold">14</span></span>
-                    <span>DEX <span class="text-zinc-300 font-bold">12</span></span>
-                    <span>CON <span class="text-zinc-300 font-bold">13</span></span>
-                    <span>INT <span class="text-zinc-300 font-bold">8</span></span>
-                    <span>WIS <span class="text-zinc-300 font-bold">10</span></span>
-                    <span>CHA <span class="text-zinc-300 font-bold">12</span></span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1.5">
-                <button
-                    disabled
-                    class="bg-zinc-800/50 border border-zinc-700/50 rounded px-2 py-1.5 text-left opacity-50 cursor-not-allowed"
-                >
-                    <div class="text-[11px] text-white font-medium truncate">Flamethrower</div>
-                    <div class="text-[9px] text-zinc-500">PP 0/15</div>
-                </button>
-                <button
-                    data-tap
-                    onclick="alert('Attack tapped → decrements PP (Air Slash: 20→19)')"
-                    class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded px-2 py-1.5 text-left transition-colors"
-                >
-                    <div class="text-[11px] text-white font-medium truncate">Air Slash</div>
-                    <div class="text-[9px] text-zinc-500">PP 20/20</div>
-                </button>
-                <button
-                    data-tap
-                    onclick="alert('+ Add tapped → opens AddAttackModal at slot 3')"
-                    class="bg-zinc-800/50 border border-zinc-700/50 border-dashed rounded px-2 py-1.5 text-left text-zinc-600 hover:bg-zinc-800"
-                >
-                    <div class="text-[11px] font-medium">+ Add</div>
-                </button>
-                <button
-                    data-tap
-                    onclick="alert('+ Add tapped → opens AddAttackModal at slot 4')"
-                    class="bg-zinc-800/50 border border-zinc-700/50 border-dashed rounded px-2 py-1.5 text-left text-zinc-600 hover:bg-zinc-800"
-                >
-                    <div class="text-[11px] font-medium">+ Add</div>
-                </button>
-            </div>
+        <div class="legend-box">
+          <div class="legend-box-title">HP tiers — one canonical <code>getHpTier</code> rule</div>
+          <div class="hp-tier-row">
+            <span><strong>&gt;50%</strong> · High (green)</span>
+            <span class="tier-bar-mini"><span class="bar-fill" style="display: block; width: 100%; background: var(--color-hp-high-bar);"></span></span>
+          </div>
+          <div class="hp-tier-row">
+            <span><strong>25–50%</strong> · Mid (25% is amber)</span>
+            <span class="tier-bar-mini"><span class="bar-fill" style="display: block; width: 50%; background: var(--color-hp-mid-bar);"></span></span>
+          </div>
+          <div class="hp-tier-row">
+            <span><strong>&gt;0 to &lt;25%</strong> · Low (red border <code>/45</code>)</span>
+            <span class="tier-bar-mini"><span class="bar-fill" style="display: block; width: 22%; background: var(--color-hp-low-bar);"></span></span>
+          </div>
+          <div class="hp-tier-row">
+            <span><strong>0 HP</strong> · Fainted (derived, stone)</span>
+            <span class="tier-bar-mini"><span class="bar-fill" style="display: block; width: 100%; background: var(--color-hp-fainted);"></span></span>
+          </div>
+          <p style="margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--color-ink-muted);">
+            Low HP never gets a fake "Critical" status chip — Blaze's bar and crimson border communicate danger. Fainted is <code>currentHP === 0</code> (not a stored status), clears stored conditions, keeps XP progress, and revives cleanly once healed above 0.
+          </p>
         </div>
 
-        <!-- Unit 3: Arbok — Poisoned + Confused (primary + secondary status) -->
-        <div class="bg-zinc-900 border border-purple-900/50 rounded-lg p-3 opacity-85">
-            <div
-                data-tap
-                data-tap-header
-                onclick="alert('Header tapped → opens PokemonExpandedModal')"
-                class="flex items-center justify-between mb-2"
-            >
-                <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 bg-zinc-800 rounded flex items-center justify-center text-lg border border-zinc-700 grayscale">
-                        🐍
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-sm font-bold text-white leading-tight">Arbok</span>
-                            <div
-                                data-tap
-                                onclick="event.stopPropagation(); alert('XP underline tapped → opens StatAdjustSheet (XP tab)')"
-                                class="flex flex-col"
-                            >
-                                <span class="text-[10px] text-zinc-500 uppercase leading-none">Lv 11</span>
-                                <div class="w-12 h-0.5 bg-zinc-800 overflow-hidden mt-0.5">
-                                    <div class="h-full bg-blue-500" style="width: 45%"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="text-[10px] text-purple-400">Poison</span>
-                        </div>
-                    </div>
-                </div>
-                <svg class="chevron w-4 h-4 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-            </div>
-
-            <!-- ===== STATUS ROW: primary badge + secondary confused dot ===== -->
-            <div class="flex items-center gap-2 mb-2">
-                <span
-                    data-tap
-                    onclick="alert('Status badge tapped → opens QuickStatusDropdown (primary + confused)')"
-                    class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] rounded bg-purple-900/30 text-purple-400 border border-purple-900 uppercase cursor-pointer"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
-                    Poisoned
-                </span>
-                <span
-                    data-tap
-                    onclick="alert('Confused dot tapped → opens QuickStatusDropdown (confused section)')"
-                    class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] rounded bg-amber-900/20 text-amber-400 border border-amber-900/50 cursor-pointer"
-                    title="Confused (secondary)"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                    Conf
-                </span>
-            </div>
-
-            <div
-                data-tap
-                onclick="alert('HP bar tapped → opens StatAdjustSheet (HP drag + damage buttons)')"
-                class="flex items-center gap-2 mb-2"
-            >
-                <span class="text-[10px] text-zinc-500 w-6">HP</span>
-                <div class="flex-1 h-2 bg-zinc-800 rounded-full overflow-hidden">
-                    <div class="h-full bg-yellow-500 rounded-full" style="width: 65%"></div>
-                </div>
-                <span class="text-[10px] text-zinc-300 w-14 text-right font-mono">56/86</span>
-            </div>
-
-            <div class="flex items-center justify-between mb-2 text-[10px] text-zinc-500">
-                <span>🛡️ <span class="text-zinc-300 font-bold">12</span></span>
-                <div class="flex gap-2">
-                    <span>STR <span class="text-zinc-300 font-bold">14</span></span>
-                    <span>DEX <span class="text-zinc-300 font-bold">10</span></span>
-                    <span>CON <span class="text-zinc-300 font-bold">12</span></span>
-                    <span>INT <span class="text-zinc-300 font-bold">6</span></span>
-                    <span>WIS <span class="text-zinc-300 font-bold">8</span></span>
-                    <span>CHA <span class="text-zinc-300 font-bold">10</span></span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1.5">
-                <button
-                    data-tap
-                    onclick="alert('Attack tapped → decrements PP (Poison Fang: 15→14)')"
-                    class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded px-2 py-1.5 text-left transition-colors"
-                >
-                    <div class="text-[11px] text-white font-medium truncate">Poison Fang</div>
-                    <div class="text-[9px] text-zinc-500">PP 15/15</div>
-                </button>
-                <button
-                    data-tap
-                    onclick="alert('Attack tapped → decrements PP (Bite: 25→24)')"
-                    class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded px-2 py-1.5 text-left transition-colors"
-                >
-                    <div class="text-[11px] text-white font-medium truncate">Bite</div>
-                    <div class="text-[9px] text-zinc-500">PP 25/25</div>
-                </button>
-                <button
-                    data-tap
-                    onclick="alert('+ Add tapped → opens AddAttackModal at slot 3')"
-                    class="bg-zinc-800/50 border border-zinc-700/50 border-dashed rounded px-2 py-1.5 text-left text-zinc-600 hover:bg-zinc-800"
-                >
-                    <div class="text-[11px] font-medium">+ Add</div>
-                </button>
-                <button
-                    data-tap
-                    onclick="alert('+ Add tapped → opens AddAttackModal at slot 4')"
-                    class="bg-zinc-800/50 border border-zinc-700/50 border-dashed rounded px-2 py-1.5 text-left text-zinc-600 hover:bg-zinc-800"
-                >
-                    <div class="text-[11px] font-medium">+ Add</div>
-                </button>
-            </div>
+        <div class="legend-box" style="grid-column: 1 / -1;">
+          <div class="legend-box-title">Status chips (<code>STATUS_META</code>) &amp; type pills (<code>TYPE_META</code>) — soft tint + dark text + dot/icon</div>
+          <div class="swatch-row" aria-label="Status chip palette">
+            <span class="status-pill" style="background: #FDE8DF; color: #AD3512;"><span class="status-dot" style="background: #E85D2A;"></span>Burned</span>
+            <span class="status-pill" style="background: #F4E6F7; color: #7B2C8F;"><span class="status-dot" style="background: #8E44AD;"></span>Poisoned</span>
+            <span class="status-pill" style="background: #EFE2F5; color: #5E217A;"><span class="status-dot" style="background: #6C3483;"></span>Badly Poisoned</span>
+            <span class="status-pill" style="background: #FBF3D0; color: #7A5B00;"><span class="status-dot" style="background: #D4A700;"></span>Paralyzed</span>
+            <span class="status-pill" style="background: #E3F5F7; color: #1A6673;"><span class="status-dot" style="background: #2FA7B8;"></span>Frozen</span>
+            <span class="status-pill" style="background: #E3F0FC; color: #1D5DA8;"><span class="status-dot" style="background: #4A94D4;"></span>Asleep</span>
+            <span class="status-pill" style="background: #FBF0DC; color: #8C5300;"><span class="status-dot" style="background: #D98A0B;"></span>Confused</span>
+            <span class="status-pill" style="background: #ECEAE6; color: #57524A;"><span class="status-dot" style="background: #7E786F;"></span>Flinch</span>
+            <span class="status-idle">+ Status</span>
+            <span class="status-pill status-pill-fainted"><span class="status-dot" style="background: var(--color-hp-fainted);"></span>Fainted</span>
+          </div>
+          <p style="margin-top: 10px; font-size: 12px; color: var(--color-ink-muted);">
+            6 primary mutually exclusive conditions (<code>status</code>) + independent booleans <code>confused</code> and <code>flinching</code>. Never white text on bright yellow; never turn/duration counters; never "Ready" or "Healthy" labels. White text on <code>bg-accent</code> (<code>#D92D20</code>) is 4.83:1 AA.
+          </p>
         </div>
+      </div>
+    </section>
 
-        <!-- Unit 4: Venusaur — Healthy -->
-        <div class="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
-            <div
-                data-tap
-                data-tap-header
-                onclick="alert('Header tapped → opens PokemonExpandedModal')"
-                class="flex items-center justify-between mb-2"
-            >
-                <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 bg-zinc-800 rounded flex items-center justify-center text-lg border border-zinc-700">
-                        🌿
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-sm font-bold text-white leading-tight">Venusaur</span>
-                            <div
-                                data-tap
-                                onclick="event.stopPropagation(); alert('XP underline tapped → opens StatAdjustSheet (XP tab)')"
-                                class="flex flex-col"
-                            >
-                                <span class="text-[10px] text-zinc-500 uppercase leading-none">Lv 15</span>
-                                <div class="w-12 h-0.5 bg-zinc-800 overflow-hidden mt-0.5">
-                                    <div class="h-full bg-blue-500" style="width: 80%"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="text-[10px] text-green-400">Grass</span>
-                            <span class="text-[10px] text-zinc-600">/</span>
-                            <span class="text-[10px] text-purple-400">Poison</span>
-                        </div>
-                    </div>
-                </div>
-                <svg class="chevron w-4 h-4 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-            </div>
-
-            <!-- ===== STATUS ROW (tap → QuickStatusDropdown) ===== -->
-            <div class="flex items-center gap-2 mb-2">
-                <span
-                    data-tap
-                    onclick="alert('Status tapped → opens QuickStatusDropdown (set status condition)')"
-                    class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] rounded bg-zinc-800/50 text-zinc-500 border border-zinc-700 uppercase cursor-pointer"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
-                    Status
-                </span>
-            </div>
-
-            <div
-                data-tap
-                onclick="alert('HP bar tapped → opens StatAdjustSheet (HP drag + damage buttons)')"
-                class="flex items-center gap-2 mb-2"
-            >
-                <span class="text-[10px] text-zinc-500 w-6">HP</span>
-                <div class="flex-1 h-2 bg-zinc-800 rounded-full overflow-hidden">
-                    <div class="h-full bg-green-500 rounded-full" style="width: 95%"></div>
-                </div>
-                <span class="text-[10px] text-zinc-300 w-14 text-right font-mono">88/92</span>
-            </div>
-
-            <div class="flex items-center justify-between mb-2 text-[10px] text-zinc-500">
-                <span>🛡️ <span class="text-zinc-300 font-bold">14</span></span>
-                <div class="flex gap-2">
-                    <span>STR <span class="text-zinc-300 font-bold">12</span></span>
-                    <span>DEX <span class="text-zinc-300 font-bold">10</span></span>
-                    <span>CON <span class="text-zinc-300 font-bold">14</span></span>
-                    <span>INT <span class="text-zinc-300 font-bold">10</span></span>
-                    <span>WIS <span class="text-zinc-300 font-bold">12</span></span>
-                    <span>CHA <span class="text-zinc-300 font-bold">8</span></span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1.5">
-                <button
-                    data-tap
-                    onclick="alert('Attack tapped → decrements PP (Razor Leaf: 25→24)')"
-                    class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded px-2 py-1.5 text-left transition-colors"
-                >
-                    <div class="text-[11px] text-white font-medium truncate">Razor Leaf</div>
-                    <div class="text-[9px] text-zinc-500">PP 25/25</div>
-                </button>
-                <button
-                    data-tap
-                    onclick="alert('Attack tapped → decrements PP (Sludge Bomb: 10→9)')"
-                    class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded px-2 py-1.5 text-left transition-colors"
-                >
-                    <div class="text-[11px] text-white font-medium truncate">Sludge Bomb</div>
-                    <div class="text-[9px] text-zinc-500">PP 10/10</div>
-                </button>
-                <button
-                    data-tap
-                    onclick="alert('Attack tapped → decrements PP (Sleep Powder: 5→4)')"
-                    class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded px-2 py-1.5 text-left transition-colors"
-                >
-                    <div class="text-[11px] text-white font-medium truncate">Sleep Powder</div>
-                    <div class="text-[9px] text-zinc-500">PP 5/10</div>
-                </button>
-                <button
-                    data-tap
-                    onclick="alert('+ Add tapped → opens AddAttackModal at slot 4')"
-                    class="bg-zinc-800/50 border border-zinc-700/50 border-dashed rounded px-2 py-1.5 text-left text-zinc-600 hover:bg-zinc-800"
-                >
-                    <div class="text-[11px] font-medium">+ Add</div>
-                </button>
-            </div>
+    <!-- 4. Compact Reference preview (Type Matchups for Grass + Poison) -->
+    <section aria-label="Reference type matchup preview" class="section-card" id="reference-strip">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+        <div>
+          <p class="stat-label" style="margin-bottom: 4px;">Reference · <span class="tabular">/reference</span></p>
+          <h2 class="section-heading">Type Matchups — Defending as dual type</h2>
         </div>
-
-        <!-- Unit 5: Pikachu — Fainted -->
-        <div class="bg-zinc-900 border border-zinc-700/50 rounded-lg p-3 opacity-60">
-            <div
-                data-tap
-                data-tap-header
-                onclick="alert('Header tapped → opens PokemonExpandedModal (heal from here)')"
-                class="flex items-center justify-between mb-2"
-            >
-                <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 bg-zinc-800 rounded flex items-center justify-center text-lg border border-zinc-700 grayscale">
-                        ⚡
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-sm font-bold text-zinc-500 leading-tight line-through">Pikachu</span>
-                            <div
-                                data-tap
-                                onclick="event.stopPropagation(); alert('XP underline tapped → opens StatAdjustSheet (XP tab)')"
-                                class="flex flex-col"
-                            >
-                                <span class="text-[10px] text-zinc-600 uppercase leading-none">Lv 14</span>
-                                <div class="w-12 h-0.5 bg-zinc-800 overflow-hidden mt-0.5">
-                                    <div class="h-full bg-blue-500/50" style="width: 40%"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-2 mt-1">
-                            <span class="text-[10px] text-zinc-600">Electric</span>
-                        </div>
-                    </div>
-                </div>
-                <svg class="chevron w-4 h-4 text-zinc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
-                </svg>
-            </div>
-
-            <!-- Fainted status badge -->
-            <div class="flex items-center gap-2 mb-2">
-                <span
-                    data-tap
-                    onclick="alert('Status badge tapped → opens QuickStatusDropdown (clear fainted to revive)')"
-                    class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] rounded bg-zinc-800 text-zinc-500 border border-zinc-700 uppercase cursor-pointer"
-                >
-                    <span class="w-1.5 h-1.5 rounded-full bg-zinc-600"></span>
-                    Fainted
-                </span>
-            </div>
-
-            <div
-                data-tap
-                onclick="alert('HP bar tapped → opens StatAdjustSheet (revive/heal HP)')"
-                class="flex items-center gap-2 mb-2"
-            >
-                <span class="text-[10px] text-zinc-600 w-6">HP</span>
-                <div class="flex-1 h-2 bg-zinc-800 rounded-full overflow-hidden">
-                    <div class="h-full bg-zinc-700 rounded-full" style="width: 0%"></div>
-                </div>
-                <span class="text-[10px] text-zinc-600 w-14 text-right font-mono">0/38</span>
-            </div>
-
-            <div class="flex items-center justify-between mb-2 text-[10px] text-zinc-600">
-                <span>🛡️ <span class="text-zinc-500 font-bold">11</span></span>
-                <div class="flex gap-2">
-                    <span>STR <span class="text-zinc-500 font-bold">8</span></span>
-                    <span>DEX <span class="text-zinc-500 font-bold">14</span></span>
-                    <span>CON <span class="text-zinc-500 font-bold">10</span></span>
-                    <span>INT <span class="text-zinc-500 font-bold">6</span></span>
-                    <span>WIS <span class="text-zinc-500 font-bold">10</span></span>
-                    <span>CHA <span class="text-zinc-500 font-bold">12</span></span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1.5">
-                <button disabled class="bg-zinc-800/30 border border-zinc-700/30 rounded px-2 py-1.5 text-left opacity-40 cursor-not-allowed">
-                    <div class="text-[11px] text-zinc-600 font-medium truncate">Thunderbolt</div>
-                    <div class="text-[9px] text-zinc-700">PP 8/15</div>
-                </button>
-                <button disabled class="bg-zinc-800/30 border border-zinc-700/30 rounded px-2 py-1.5 text-left opacity-40 cursor-not-allowed">
-                    <div class="text-[11px] text-zinc-600 font-medium truncate">Quick Attack</div>
-                    <div class="text-[9px] text-zinc-700">PP 20/30</div>
-                </button>
-                <button disabled class="bg-zinc-800/30 border border-zinc-700/30 rounded px-2 py-1.5 text-left opacity-40 cursor-not-allowed">
-                    <div class="text-[11px] text-zinc-600 font-medium truncate">Iron Tail</div>
-                    <div class="text-[9px] text-zinc-700">PP 5/10</div>
-                </button>
-                <button disabled class="bg-zinc-800/30 border border-zinc-700/30 rounded px-2 py-1.5 text-left opacity-40 cursor-not-allowed">
-                    <div class="text-[11px] text-zinc-600 font-medium truncate">Thunder</div>
-                    <div class="text-[9px] text-zinc-700">PP 2/10</div>
-                </button>
-            </div>
+        <div class="chip-row" aria-label="Matchup direction preview">
+          <span class="pill-btn pill-btn-active">Defending (1–2 types)</span>
+          <span class="pill-btn">Attacking (1 type)</span>
         </div>
+      </div>
 
-        <!-- Add Unit -->
-        <button class="w-full py-3 border-2 border-dashed border-zinc-700 rounded-lg text-zinc-600 hover:text-amber-500 hover:border-amber-500/50 transition-all text-xs uppercase tracking-wider">
-            + Add Unit
+      <div class="ref-type-chips" aria-label="Selected defending types">
+        <span class="ref-type-chip" style="background: #E5F4E6; color: #23703B; border-color: #3E9B57; box-shadow: 0 0 0 1px #3E9B57 inset;">
+          <svg class="icon icon-xs" aria-hidden="true"><use href="#t-grass" /></svg>Grass
+        </span>
+        <span class="ref-type-chip" style="background: #F4E6F7; color: #7B2C8F; border-color: #9B47B0; box-shadow: 0 0 0 1px #9B47B0 inset;">
+          <svg class="icon icon-xs" aria-hidden="true"><use href="#t-poison" /></svg>Poison
+        </span>
+      </div>
+
+      <label for="show-neutral" style="margin-top: 14px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--color-ink-muted); cursor: pointer;">
+        <input type="checkbox" id="show-neutral" style="width: 16px; height: 16px; accent-color: var(--color-accent);" />
+        Show 1× neutral types <span style="color: var(--color-ink-subtle);">(interactive — pure CSS toggle)</span>
+      </label>
+
+      <div class="matchup-groups">
+        <section class="matchup-card" aria-label="2×">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="matchup-badge tabular" style="background: var(--color-accent-soft); color: var(--color-accent-hover);">2×</span>
+            <span class="tabular" style="font-size: 12px; color: var(--color-ink-subtle);">4 types</span>
+          </div>
+          <p style="margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--color-ink);">Weak to — takes 2× damage</p>
+          <div class="swatch-row">
+            <span class="type-badge" style="background: #FCE8E2; color: #B33419;"><svg class="icon icon-xs"><use href="#t-fire" /></svg>Fire</span>
+            <span class="type-badge" style="background: #E3F5F7; color: #1A6673;"><svg class="icon icon-xs"><use href="#t-ice" /></svg>Ice</span>
+            <span class="type-badge" style="background: #EAEEFB; color: #46539C;"><svg class="icon icon-xs"><use href="#t-flying" /></svg>Flying</span>
+            <span class="type-badge" style="background: #FCE5EF; color: #AD2458;"><svg class="icon icon-xs"><use href="#t-psychic" /></svg>Psychic</span>
+          </div>
+        </section>
+
+        <section class="matchup-card" aria-label="½×">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="matchup-badge tabular" style="background: var(--color-xp-soft); color: var(--color-xp);">½×</span>
+            <span class="tabular" style="font-size: 12px; color: var(--color-ink-subtle);">4 types</span>
+          </div>
+          <p style="margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--color-ink);">Resists — takes ½ damage</p>
+          <div class="swatch-row">
+            <span class="type-badge" style="background: #E3F0FC; color: #1D5DA8;"><svg class="icon icon-xs"><use href="#t-water" /></svg>Water</span>
+            <span class="type-badge" style="background: #FBF3D0; color: #7A5B00;"><svg class="icon icon-xs"><use href="#t-electric" /></svg>Electric</span>
+            <span class="type-badge" style="background: #FBE5E3; color: #A8231A;">Fighting</span>
+            <span class="type-badge" style="background: #FBE7EE; color: #A3305B;">Fairy</span>
+          </div>
+        </section>
+
+        <section class="matchup-card" aria-label="¼×">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="matchup-badge tabular" style="background: var(--color-xp); color: #FFFFFF;">¼×</span>
+            <span class="tabular" style="font-size: 12px; color: var(--color-ink-subtle);">1 type</span>
+          </div>
+          <p style="margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--color-ink);">Double resists — takes ¼ damage</p>
+          <div class="swatch-row">
+            <span class="type-badge" style="background: #E5F4E6; color: #23703B;"><svg class="icon icon-xs"><use href="#t-grass" /></svg>Grass</span>
+          </div>
+        </section>
+
+        <section class="matchup-card neutral-group" aria-label="1×">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="matchup-badge tabular" style="background: var(--color-surface-subtle); color: var(--color-ink-muted);">1×</span>
+            <span class="tabular" style="font-size: 12px; color: var(--color-ink-subtle);">9 types</span>
+          </div>
+          <p style="margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--color-ink);">Neutral — normal 1× damage</p>
+          <div class="swatch-row">
+            <span class="type-badge" style="background: #EFECE6; color: #575046;">Normal</span>
+            <span class="type-badge" style="background: #F4E6F7; color: #7B2C8F;">Poison</span>
+            <span class="type-badge" style="background: #F6ECDC; color: #855316;">Ground</span>
+            <span class="type-badge" style="background: #EFF4D9; color: #5A6E10;">Bug</span>
+            <span class="type-badge" style="background: #F1EDE1; color: #6B5B23;">Rock</span>
+            <span class="type-badge" style="background: #EBE6F8; color: #553B8F;">Ghost</span>
+            <span class="type-badge" style="background: #E9E6FC; color: #4B32B8;">Dragon</span>
+            <span class="type-badge" style="background: #EBE8E6; color: #4D443D;">Dark</span>
+            <span class="type-badge" style="background: #EAEEF2; color: #3F566B;">Steel</span>
+          </div>
+        </section>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Optional clean Attack sheet preview (toggled by tiny inline script below — purely local, zero network requests) -->
+  <div id="sheet-preview" class="sheet-backdrop" hidden>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-preview-title" aria-describedby="sheet-preview-sub">
+      <div class="sheet-handle" aria-hidden="true"><div class="sheet-handle-bar"></div></div>
+
+      <div class="sheet-header">
+        <div>
+          <h2 id="sheet-preview-title" class="sheet-title" tabindex="-1">Edit Flamethrower</h2>
+          <p id="sheet-preview-sub" class="sheet-subtitle">Your homebrew fields — editing never resets PP.</p>
+        </div>
+        <button type="button" class="icon-btn icon-btn-sm icon-btn-ghost" data-close-sheet aria-label="Close Edit Flamethrower" title="Close Edit Flamethrower">
+          <svg class="icon" aria-hidden="true"><use href="#i-x" /></svg>
         </button>
-    </div>
+      </div>
 
+      <div class="sheet-body">
+        <div class="out-of-pp-banner">
+          <div>
+            <p style="font-size: 14px; font-weight: 600; color: var(--color-accent-hover);">Out of PP</p>
+            <p style="font-size: 12px; color: var(--color-ink-muted);">This attack can't be used until PP is restored.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-close-sheet>Restore PP to max</button>
+        </div>
+
+        <form id="preview-attack-form" novalidate>
+          <div class="field">
+            <label class="field-label" for="mock-attack-name">Attack name <span class="req" aria-hidden="true">*</span></label>
+            <div style="position: relative;">
+              <input id="mock-attack-name" name="name" class="input" type="text" value="Flamethrower" style="padding-right: 36px;" />
+              <span style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--color-ink-subtle); pointer-events: none;">
+                <svg class="icon" style="width: 16px; height: 16px;" aria-hidden="true"><use href="#i-chevron-down" /></svg>
+              </span>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 16px;">
+            <div class="field">
+              <label class="field-label" for="mock-max-pp">Max PP <span class="req" aria-hidden="true">*</span></label>
+              <input id="mock-max-pp" name="maxPp" class="input tabular" type="number" min="1" value="15" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="mock-current-pp">Current PP</label>
+              <input id="mock-current-pp" name="currentPp" class="input tabular" type="number" min="0" value="0" />
+            </div>
+          </div>
+
+          <div class="chip-row" style="margin-top: 10px;" role="group" aria-label="Adjust PP draft">
+            <button type="button" class="btn btn-subtle btn-sm tabular">−1 PP</button>
+            <button type="button" class="btn btn-subtle btn-sm tabular">+1 PP</button>
+            <button type="button" class="btn btn-subtle btn-sm tabular">Half PP</button>
+            <button type="button" class="btn btn-subtle btn-sm tabular">Max PP</button>
+          </div>
+
+          <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-line);">
+            <span class="field-label">Action cost</span>
+            <div class="seg-group" role="group" aria-label="Action cost">
+              <span class="seg-btn is-active">Action</span>
+              <span class="seg-btn">Bonus Action</span>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 16px; align-items: end;">
+            <div>
+              <span class="field-label">Damage dice</span>
+              <div class="seg-group" role="group" aria-label="Damage dice">
+                <span class="seg-btn">—</span>
+                <span class="seg-btn">d4</span>
+                <span class="seg-btn">d6</span>
+                <span class="seg-btn is-active tabular">d10</span>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="mock-move-bonus">Move Bonus <span class="field-hint">Can be negative</span></label>
+              <input id="mock-move-bonus" name="moveBonus" class="input tabular" type="number" value="6" />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top: 16px;">
+            <label class="field-label" for="mock-special">Special effect on d20 <span class="field-hint">Optional</span></label>
+            <input id="mock-special" class="input" type="text" placeholder="e.g. Flinch on a natural 19+" value="Burn on a natural 19+" />
+          </div>
+
+          <div class="field" style="margin-top: 16px;">
+            <label class="field-label" for="mock-note">Short note <span class="field-hint">Optional</span></label>
+            <textarea id="mock-note" class="input" rows="2" placeholder="Anything else you want to remember at the table"></textarea>
+          </div>
+        </form>
+      </div>
+
+      <div class="sheet-footer">
+        <button type="button" class="btn btn-secondary btn-md" style="flex: 1;" data-close-sheet>Cancel</button>
+        <button type="button" class="btn btn-primary btn-md" style="flex: 1.5;" data-close-sheet>Save attack</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var sheet = document.getElementById('sheet-preview');
+      var heading = document.getElementById('sheet-preview-title');
+      var lastTrigger = null;
+
+      function openSheet(trigger) {
+        lastTrigger = trigger;
+        sheet.hidden = false;
+        document.body.style.overflow = 'hidden';
+        heading.focus();
+      }
+
+      function closeSheet() {
+        if (sheet.hidden) return;
+        sheet.hidden = true;
+        document.body.style.overflow = '';
+        if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+      }
+
+      document.querySelectorAll('[data-open-sheet]').forEach(function (btn) {
+        btn.addEventListener('click', function () { openSheet(btn); });
+      });
+      document.querySelectorAll('[data-close-sheet]').forEach(function (btn) {
+        btn.addEventListener('click', function () { closeSheet(); });
+      });
+
+      sheet.addEventListener('click', function (event) {
+        if (event.target === sheet) closeSheet();
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (sheet.hidden) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeSheet();
+          return;
+        }
+        if (event.key !== 'Tab') return;
+        var focusables = sheet.querySelectorAll('button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === heading)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

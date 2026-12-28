@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" fill="#222222" rx="6"/>
-  <text x="4" y="24" font-family="system-ui, sans-serif" font-size="22" font-weight="bold" fill="#EE5D20">P</text>
-  <text x="18" y="24" font-family="system-ui, sans-serif" font-size="22" font-weight="bold" fill="white">D</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#F5F1E8"/>
+  <circle cx="32" cy="32" r="20" fill="#FFFDF9" stroke="#1D1A16" stroke-width="3.5"/>
+  <path d="M12 32a20 20 0 0 1 40 0Z" fill="#D92D20"/>
+  <path d="M12 32h40" stroke="#1D1A16" stroke-width="3.5"/>
+  <circle cx="32" cy="32" r="7" fill="#FFFDF9" stroke="#1D1A16" stroke-width="3.5"/>
+  <circle cx="32" cy="32" r="2.5" fill="#1D1A16"/>
 </svg>

@@ -1,5 +1,3 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 /node_modules
 /.pnp
@@ -19,6 +17,9 @@
 
 # production
 /build
+
+# git worktrees (never commit worktree gitlinks into parent repo)
+.worktrees/
 
 # misc
 .DS_Store

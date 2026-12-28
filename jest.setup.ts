@@ -1,35 +1,48 @@
 import "@testing-library/jest-dom";
+import { useAppStore } from "./src/store";
 
-// Mock crypto.randomUUID since it's not available in jsdom
-Object.defineProperty(global, "crypto", {
-  value: {
-    randomUUID: () =>
-      Math.random().toString(36).substring(2, 15) +
-      Math.random().toString(36).substring(2, 15),
-  },
+let uuidCounter = 0;
+const nextDeterministicUuid = (): string => {
+  uuidCounter += 1;
+  return `00000000-0000-4000-8000-${String(uuidCounter).padStart(12, "0")}`;
+};
+
+Object.defineProperty(globalThis.crypto, "randomUUID", {
+  configurable: true,
+  value: nextDeterministicUuid,
 });
 
-// Mock localStorage
-const localStorageMock = {
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-  removeItem: jest.fn(),
-  clear: jest.fn(),
-};
-(global.localStorage as unknown) = localStorageMock;
-global.alert = jest.fn(); // Mock alert to prevent it from showing during tests
+if (typeof window !== "undefined") {
+  window.scrollTo = jest.fn();
+}
 
-// Mock matchMedia
-Object.defineProperty(window, "matchMedia", {
-  writable: true,
-  value: jest.fn().mockImplementation((query) => ({
+if (typeof window !== "undefined" && !window.matchMedia) {
+  window.matchMedia = (query: string) => ({
     matches: false,
     media: query,
     onchange: null,
-    addListener: jest.fn(), // deprecated
-    removeListener: jest.fn(), // deprecated
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-    dispatchEvent: jest.fn(),
-  })),
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  });
+}
+
+if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {};
+}
+
+if (typeof URL !== "undefined" && !URL.createObjectURL) {
+  URL.createObjectURL = () => "blob:test-url";
+}
+if (typeof URL !== "undefined" && !URL.revokeObjectURL) {
+  URL.revokeObjectURL = () => {};
+}
+
+beforeEach(() => {
+  uuidCounter = 0;
+  window.localStorage.clear();
+  window.alert = jest.fn();
+  useAppStore.setState({ trainer: null, pokemonTeam: {} });
 });

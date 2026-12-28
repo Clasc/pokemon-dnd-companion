@@ -6,7 +6,8 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage"
@@ -15,12 +16,10 @@
     "next": "15.4.10",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "ts-node": "^10.9.2",
     "zustand": "5.0.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "3.3.1",
-    "@jest/globals": "^30.0.5",
     "@tailwindcss/postcss": "4.1.9",
     "@testing-library/jest-dom": "^6.7.0",
     "@testing-library/react": "^16.3.0",
@@ -34,7 +33,6 @@
     "jest": "^30.0.5",
     "jest-environment-jsdom": "^30.0.5",
     "tailwindcss": "4.1.9",
-    "ts-jest": "^29.4.1",
     "typescript": "5.9.2"
   }
 }
