@@ -3,8 +3,10 @@ import {
   filterNamedResources,
   getPixelSpriteUrl,
   loadMoveDetails,
+  loadPokemonMoves,
   loadSpeciesDetails,
   loadSpeciesList,
+  mapLearnableMoves,
   type NamedResource,
 } from "@/lib/pokeapi";
 
@@ -274,5 +276,69 @@ describe("filterNamedResources", () => {
     expect(filterNamedResources(dex, "i", 2).map((r) => r.slug)).toEqual(["raichu", "pichu"]);
     expect(filterNamedResources(dex, "")).toHaveLength(dex.length);
     expect(filterNamedResources(dex, "zzz-no-match")).toEqual([]);
+  });
+});
+
+describe("mapLearnableMoves and loadPokemonMoves", () => {
+  it("ranks level-up (highest level first), then machine, then other; dedupes and skips malformed entries", () => {
+    const mapped = mapLearnableMoves({
+      moves: [
+        {
+          move: { name: "acid-armor", url: "https://pokeapi.co/api/v2/move/151/" },
+          version_group_details: [{ level_learned_at: 0, move_learn_method: { name: "level-up" } }],
+        },
+        {
+          move: { name: "thunder", url: "https://pokeapi.co/api/v2/move/87/" },
+          version_group_details: [{ level_learned_at: 0, move_learn_method: { name: "machine" } }],
+        },
+        {
+          move: { name: "thunderbolt", url: "https://pokeapi.co/api/v2/move/85/" },
+          version_group_details: [
+            { level_learned_at: 20, move_learn_method: { name: "level-up" } },
+            { level_learned_at: 26, move_learn_method: { name: "level-up" } },
+          ],
+        },
+        {
+          move: { name: "egg-move", url: "https://pokeapi.co/api/v2/move/999/" },
+          version_group_details: [{ level_learned_at: 0, move_learn_method: { name: "egg" } }],
+        },
+        {
+          move: { name: "thunderbolt", url: "https://pokeapi.co/api/v2/move/85/" },
+          version_group_details: [{ level_learned_at: 5, move_learn_method: { name: "level-up" } }],
+        },
+        { move: null },
+        { move: { name: "broken", url: "https://pokeapi.co/api/v2/move/" } },
+      ],
+    });
+
+    expect(mapped.map((m) => m.label)).toEqual(["Thunderbolt", "Acid Armor", "Thunder", "Egg Move"]);
+    expect(mapped[0].methodRank).toBe(0);
+    expect(mapped[0].levelLearnedAt).toBe(26);
+    expect(mapLearnableMoves({})).toEqual([]);
+    expect(mapLearnableMoves(null)).toEqual([]);
+  });
+
+  it("loadPokemonMoves caches by species through SWR cache (dedupes repeated loads)", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        moves: [
+          {
+            move: { name: "thunderbolt", url: "https://pokeapi.co/api/v2/move/85/" },
+            version_group_details: [{ level_learned_at: 26, move_learn_method: { name: "level-up" } }],
+          },
+        ],
+      }),
+    );
+
+    const first = await loadPokemonMoves(25);
+    const second = await loadPokemonMoves(25);
+    expect(first.map((m) => m.slug)).toEqual(["thunderbolt"]);
+    expect(second).toEqual(first);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toContain("/pokemon/25/");
+
+    clearPokeapiCache();
+    await loadPokemonMoves(25);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

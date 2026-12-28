@@ -1,9 +1,14 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAppStore } from "@/store";
 import type { ActionType, Attack, DamageDice } from "@/types/pokemon";
-import { loadMoveDetails, type NamedResource } from "@/lib/pokeapi";
+import {
+  loadMoveDetails,
+  loadPokemonMoves,
+  type LearnableMoveResource,
+  type NamedResource,
+} from "@/lib/pokeapi";
 import { useResourceList } from "@/lib/useResourceList";
 import { useToast } from "@/components/shared/Toast";
 import { toInt } from "@/utils/number";
@@ -76,6 +81,17 @@ interface InnerProps {
   onClose: () => void;
 }
 
+/**
+ * Best-effort PokeAPI identifier for a party member's species. Never blocks the form:
+ * unknown/homebrew slugs simply return no learnable list and fall back to all moves.
+ */
+export function resolveLearnableKey(species: string, spriteUrl?: string): string | null {
+  const fromSprite = spriteUrl?.match(/\/sprites\/pokemon\/(\d+)\.png/);
+  if (fromSprite) return fromSprite[1];
+  const slug = species.trim().toLowerCase().replace(/[\s_]+/g, "-");
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ? slug : null;
+}
+
 function AttackFormInner({ pokemonId, formId, mode, index, onClose }: InnerProps) {
   const pokemon = useAppStore((s) => s.pokemonTeam[pokemonId]);
   const addAttack = useAppStore((s) => s.addAttack);
@@ -104,6 +120,54 @@ function AttackFormInner({ pokemonId, formId, mode, index, onClose }: InnerProps
   const selectTokenRef = useRef(0);
 
   const { options, loading, loadError } = useResourceList("move", true);
+
+  const species = pokemon?.species ?? "";
+  const spriteUrl = pokemon?.spriteUrl;
+  const learnableKey = useMemo(() => resolveLearnableKey(species, spriteUrl), [species, spriteUrl]);
+
+  const [learnableResult, setLearnableResult] = useState<{
+    key: string;
+    moves: LearnableMoveResource[];
+  } | null>(null);
+  const [loadingLearnableKey, setLoadingLearnableKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!learnableKey) {
+      setLoadingLearnableKey(null);
+      return;
+    }
+    let cancelled = false;
+    setLoadingLearnableKey(learnableKey);
+
+    loadPokemonMoves(learnableKey, (fresh) => {
+      if (!cancelled) setLearnableResult({ key: learnableKey, moves: fresh });
+    })
+      .then((moves) => {
+        if (cancelled) return;
+        setLearnableResult({ key: learnableKey, moves });
+        setLoadingLearnableKey((k) => (k === learnableKey ? null : k));
+      })
+      .catch(() => {
+        if (!cancelled) setLoadingLearnableKey((k) => (k === learnableKey ? null : k));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [learnableKey]);
+
+  const learnableMoves = learnableKey && learnableResult?.key === learnableKey ? learnableResult.moves : null;
+  const hasLearnable = Boolean(learnableMoves && learnableMoves.length > 0);
+  const learnableLoading = Boolean(learnableKey && loadingLearnableKey === learnableKey && !hasLearnable);
+
+  // Learnable moves lead the list; all other moves stay searchable after them.
+  const suggestionOptions = useMemo(() => {
+    if (!learnableMoves || learnableMoves.length === 0) return options;
+    const ids = new Set(learnableMoves.map((m) => m.id));
+    const slugs = new Set(learnableMoves.map((m) => m.slug));
+    const rest = options.filter((o) => !ids.has(o.id) && !slugs.has(o.slug));
+    return [...learnableMoves, ...rest];
+  }, [learnableMoves, options]);
 
   const handleSelectMove = (option: NamedResource) => {
     setName(option.label);
@@ -206,7 +270,13 @@ function AttackFormInner({ pokemonId, formId, mode, index, onClose }: InnerProps
         </div>
       ) : null}
 
-      <Field id="name" label="Attack name" required error={errors.name}>
+      <Field
+        id="name"
+        label="Attack name"
+        required
+        error={errors.name}
+        hint={hasLearnable ? "Learnable first" : undefined}
+      >
         {(inputProps) => (
           <Combobox
             id={inputProps.id}
@@ -221,12 +291,12 @@ function AttackFormInner({ pokemonId, formId, mode, index, onClose }: InnerProps
                 });
               }
             }}
-            options={options}
+            options={suggestionOptions}
             onSelectOption={handleSelectMove}
             placeholder="Search a move or type your own"
             error={inputProps["aria-invalid"]}
             aria-describedby={inputProps["aria-describedby"]}
-            loading={loading}
+            loading={loading || learnableLoading}
             loadError={loadError}
           />
         )}

@@ -28,6 +28,13 @@ export interface MoveDetails {
   pp: number;
 }
 
+export interface LearnableMoveResource extends NamedResource {
+  /** 0 = level-up, 1 = machine/TM, 2 = other (tutor, egg, etc.). */
+  methodRank: number;
+  /** Representative highest level-up level across versions (0 for non-level-up). */
+  levelLearnedAt: number;
+}
+
 interface CacheEnvelope<T> {
   t: number;
   v: T;
@@ -249,6 +256,80 @@ export async function loadMoveDetails(idOrSlug: number | string): Promise<MoveDe
     const pp = typeof raw.pp === "number" && raw.pp > 0 ? Math.round(raw.pp) : 10;
     return { id, slug, label: formatName(slug), pp } satisfies MoveDetails;
   });
+}
+
+interface RawVersionGroupDetail {
+  level_learned_at?: unknown;
+  move_learn_method?: { name?: unknown } | null;
+}
+
+interface RawPokemonMoveEntry {
+  move?: { name?: unknown; url?: unknown } | null;
+  version_group_details?: RawVersionGroupDetail[] | null;
+}
+
+/**
+ * Maps PokeAPI `/pokemon/{id}/` moves to deduplicated, ranked suggestions:
+ * level-up moves first (stronger/higher-level moves ahead of basic Lv 0 moves),
+ * then TM/machine moves, then tutor/egg/other moves, alphabetical within ties.
+ */
+export function mapLearnableMoves(data: unknown): LearnableMoveResource[] {
+  const rawMoves = Array.isArray((data as { moves?: unknown } | null)?.moves)
+    ? ((data as { moves: RawPokemonMoveEntry[] }).moves)
+    : [];
+  const out: LearnableMoveResource[] = [];
+  const seenIds = new Set<number>();
+
+  for (const entry of rawMoves) {
+    const slug = typeof entry?.move?.name === "string" ? entry.move.name.trim() : "";
+    const url = typeof entry?.move?.url === "string" ? entry.move.url : "";
+    if (!slug || !url) continue;
+    const id = idFromUrl(url);
+    if (!id || seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    const details = Array.isArray(entry.version_group_details) ? entry.version_group_details : [];
+    let hasLevelUp = false;
+    let maxLevel = 0;
+    let hasMachine = false;
+    for (const d of details) {
+      const method = typeof d?.move_learn_method?.name === "string" ? d.move_learn_method.name : "";
+      const lvl = typeof d?.level_learned_at === "number" && Number.isFinite(d.level_learned_at) ? d.level_learned_at : 0;
+      if (method === "level-up") {
+        hasLevelUp = true;
+        if (lvl > maxLevel) maxLevel = lvl;
+      } else if (method === "machine") {
+        hasMachine = true;
+      }
+    }
+
+    out.push({
+      id,
+      slug,
+      label: formatName(slug),
+      methodRank: hasLevelUp ? 0 : hasMachine ? 1 : 2,
+      levelLearnedAt: hasLevelUp ? maxLevel : 0,
+    });
+  }
+
+  out.sort(
+    (a, b) =>
+      a.methodRank - b.methodRank ||
+      b.levelLearnedAt - a.levelLearnedAt ||
+      a.label.localeCompare(b.label),
+  );
+  return out;
+}
+
+export async function loadPokemonMoves(
+  idOrSlug: number | string,
+  onRevalidated?: (moves: LearnableMoveResource[]) => void,
+): Promise<LearnableMoveResource[]> {
+  return loadCachedResource(
+    `pokemon-moves:${idOrSlug}`,
+    async () => mapLearnableMoves(await fetchJson(`${API_BASE}/pokemon/${idOrSlug}/`)),
+    { onRevalidated },
+  );
 }
 
 /** Pure ranked filter — exact > prefix > substring, case & hyphen/space insensitive. Sub-millisecond for 2k rows. */
