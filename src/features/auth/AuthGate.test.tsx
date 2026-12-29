@@ -22,10 +22,16 @@ class FakeAuthAdapter implements AuthAdapter {
     this.emit(null);
   });
 
-  onAuthChange(cb: (u: AuthUser | null) => void): () => void {
+  onError?: (e: unknown) => void;
+
+  onAuthChange(cb: (u: AuthUser | null) => void, onError?: (e: unknown) => void): () => void {
+    this.onError = onError;
     this.listeners.add(cb);
     cb(this.user);
-    return () => this.listeners.delete(cb);
+    return () => {
+      this.listeners.delete(cb);
+      this.onError = undefined;
+    };
   }
 
   emit(u: AuthUser | null) {
@@ -109,6 +115,20 @@ describe("AuthGate & AuthProvider flow", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("domain isn't authorized");
     expect(screen.queryByText("Protected Session Content")).toBeNull();
+  });
+
+  it("surfaces initial Firebase Auth errors on the login screen instead of hanging on loading", async () => {
+    const adapter = new FakeAuthAdapter();
+    renderFlow(adapter, new FakeGateway());
+
+    adapter.onError?.({ code: "auth/invalid-api-key" });
+
+    const alert = await screen.findByText(/Firebase API key is invalid/, { selector: "p[role='alert']" });
+    expect(alert).toBeInTheDocument();
+    expect(screen.queryByText("Protected Session Content")).toBeNull();
+
+    adapter.onError?.({ code: "auth/configuration-not-found" });
+    expect(await screen.findByText(/Get started/, { selector: "p[role='alert']" })).toBeInTheDocument();
   });
 
   it("clears local mirror and store on sign out so the next account never sees previous user's data", async () => {

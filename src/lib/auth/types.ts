@@ -6,7 +6,7 @@ export interface AuthUser {
 }
 
 export interface AuthAdapter {
-  onAuthChange(callback: (user: AuthUser | null) => void): () => void;
+  onAuthChange(callback: (user: AuthUser | null) => void, onError?: (error: unknown) => void): () => void;
   signInWithGoogle(): Promise<void>;
   signOut(): Promise<void>;
 }

@@ -77,11 +77,15 @@ function friendlyAuthError(err: unknown): string {
       return "Network error during Google sign-in. Check your connection and try again.";
     case "auth/operation-not-allowed":
       return "Google sign-in isn't enabled in Firebase yet. Enable the Google provider in Firebase Authentication.";
+    case "auth/configuration-not-found":
+      return "Google sign-in isn't set up in Firebase yet. In Firebase Console open Build → Authentication → Get started, then enable the Google provider and click Save.";
     case "auth/invalid-api-key":
     case "auth/api-key-not-valid":
       return "Firebase API key is invalid or restricted. Check NEXT_PUBLIC_FIREBASE_API_KEY.";
     case "auth/app-not-authorized":
       return "This Firebase app isn't authorized for this domain or API key. Check Firebase web app config and Authorized domains.";
+    case "auth/internal-error":
+      return "Firebase Authentication is unreachable or not enabled yet. Confirm Authentication is enabled in Firebase Console and try again.";
     default:
       return "Google sign-in couldn't be completed. Please try again.";
   }
@@ -151,11 +155,18 @@ export function AuthProvider({ children, authAdapter, gateway }: AuthProviderPro
   // Subscribe to Firebase Auth state once adapters are ready.
   useEffect(() => {
     if (isTestEnv || !adapter) return;
-    const unsubscribe = adapter.onAuthChange((nextUser) => {
-      setSignInError(null);
-      setUser(nextUser);
-      setStatus(nextUser ? "signed-in" : "signed-out");
-    });
+    const unsubscribe = adapter.onAuthChange(
+      (nextUser) => {
+        setSignInError(null);
+        setUser(nextUser);
+        setStatus(nextUser ? "signed-in" : "signed-out");
+      },
+      (err) => {
+        setUser(null);
+        setSignInError(friendlyAuthError(err));
+        setStatus("signed-out");
+      },
+    );
     return () => unsubscribe();
   }, [adapter, isTestEnv]);
 

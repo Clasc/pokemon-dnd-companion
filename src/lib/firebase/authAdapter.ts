@@ -27,8 +27,12 @@ const REDIRECT_FALLBACK_CODES = new Set([
 
 export function createFirebaseAuthAdapter(): AuthAdapter {
   return {
-    onAuthChange(callback) {
-      return onAuthStateChanged(getFirebaseAuth(), (user) => callback(toAuthUser(user)));
+    onAuthChange(callback, onError) {
+      return onAuthStateChanged(
+        getFirebaseAuth(),
+        (user) => callback(toAuthUser(user)),
+        (err) => onError?.(err),
+      );
     },
 
     async signInWithGoogle() {
