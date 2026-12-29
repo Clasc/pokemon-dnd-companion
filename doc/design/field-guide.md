@@ -270,7 +270,7 @@ Source: `src/features/session/components/TrainerStrip/index.tsx`. Container: `<s
 **Row 1 — Full-width identity button** (`Edit trainer profile for ${name}` → `TrainerSheet`): left monogram square `h-11 w-11 rounded-2xl bg-accent-soft text-accent-hover font-display text-xl font-semibold` showing a single initial (`getInitial`: first letter of first word — e.g. `Ash` → `A`). Beside it (flex-1 `min-w-0`, never squeezed by pips): trainer name (`font-display text-xl font-semibold text-ink`, fallback `"Trainer"`) and subtitle `{class} · Lv {level}` (`text-xs text-ink-muted`, level in `tabular`). Right chevron `chevron-right` (`text-ink-subtle`).
 
 **Row 2 — Dedicated Team pip strip** (`mt-3 flex items-center justify-between rounded-2xl border border-line bg-surface-subtle/45 px-3 py-1.5`): left label `Team` with `{N}/{6}` count; right six pips (`aria-label="Party N of 6"`) rendered for slots `1..6` in exact insertion order of `pokemonTeam`:
-  - Occupied slot: circular `button` `h-8 w-8 rounded-full` with `boxShadow: inset 0 0 0 2px ${hpRingHex(tier)}`, containing a 24px circular `<Sprite>` (grayscale + `opacity-50` when fainted) and, if the Pokémon has a primary status (dot `STATUS_META[status].dot`) or else `confused` (dot `STATUS_META.confused.dot`), a `10px` dot at bottom-right with `ring-2 ring-surface`.
+  - Occupied slot: circular `button` `h-8 w-8 rounded-full` with `boxShadow: inset 0 0 0 2px ${hpRingHex(tier)}`, containing a 24px circular `<Sprite>` (grayscale + `opacity-50` when fainted) and, if the Pokémon has a primary status (dot `STATUS_META[status].dot`) or else `confused` (dot `STATUS_META.confused.dot`), a `10px` dot at bottom-right with `ring-2 ring-surface`. When the slot matches `activePokemonId`, it also gets `ring-2 ring-accent ring-offset-1 ring-offset-surface` and `", active"` in its accessible label.
   - Tap behavior: smooth-scrolls (`scrollIntoView({ behavior: "smooth", block: "center" })`) to `#pokemon-card-${id}` and pulses the card (`border-accent` + `anim-highlight` ring pulse for 1,000 ms). Accessible name states name, HP, status/fainted state, and `"Jump to card"`.
   - Empty slot: `button` (`h-8 w-8`) with inner dashed circle (`h-6 w-6 rounded-full border border-dashed border-line-strong` and `+` icon) that opens Add Pokémon (guarded when party is full).
 
@@ -293,12 +293,17 @@ Container: `<article id="pokemon-card-${id}" aria-label={displayName} className=
 
 Exact vertical anatomy (top → bottom, six non-overlapping sections):
 
-1. **Header button** (`Open ${name} details` → `onOpenDetails(id)` opens `PokemonSheet` in Edit mode):
-   - Flex row `gap-3`: 56px `<Sprite shape="rounded">` (`grayscale opacity-60` when fainted), then flexible text block + right chevron `chevron-right` (`text-ink-subtle`).
-   - Name `<h3>`: `font-display truncate text-lg font-semibold leading-snug` (`text-ink` or `text-ink-muted` if fainted).
-   - If `nickname` is set: species name line (`truncate text-xs text-ink-subtle`).
-   - If `type1` or `type2` present: row (`mt-1.5 flex flex-wrap gap-1`) of `<TypeBadge size="xs">`.
-   - Contains only non-interactive `div`/`span`/`h3`/`p` children — **no nested buttons**.
+1. **Header row** (flex container holding two **sibling** `<button>` elements — never nested):
+   - Left details button (`Open ${name} details` → `onOpenDetails(id)` opens `PokemonSheet` in Edit mode):
+     - Flex row `gap-3`: 56px `<Sprite shape="rounded">` (`grayscale opacity-60` when fainted), then flexible text block.
+     - Name `<h3>`: `font-display truncate text-lg font-semibold leading-snug` (`text-ink` or `text-ink-muted` if fainted).
+     - If `nickname` is set: species name line (`truncate text-xs text-ink-subtle`).
+     - If `type1` or `type2` present: row (`mt-1.5 flex flex-wrap gap-1`) of `<TypeBadge size="xs">`.
+     - Contains only non-interactive `div`/`span`/`h3`/`p` children — **no nested buttons**.
+   - Right active battle toggle (`Send out` / `Active`, `aria-pressed={isActive}`):
+     - Active (`activePokemonId === id`): `bg-accent text-white` pill with white dot (`Active`); card also adds `border-accent/55 ring-2 ring-accent/15` (when not low HP or pip-highlighted). Tapping benches (`setActivePokemon(undefined)`).
+     - Benched & healthy: calm secondary `Send out` pill (`setActivePokemon(id)`).
+     - Fainted (`currentHP <= 0`): `disabled` (`activePokemonId` clears automatically on faint).
 2. **HP row** (`mt-3 flex items-center gap-2`):
    - Left flexible block: label row `HP` (uppercase `text-[11px] font-semibold text-ink-subtle tracking-wider`) and rounded percent `{pct}%` (`tabular`), above `<Bar size="md">` (`h-2.5`, `label="${name} HP bar"`, `colorClass={hpBarClass(tier)}`).
    - `IconButton variant="subtle" size="md"` `−` (`label="Deal 1 damage to ${name}"`, `disabled={fainted}`) → `modifyPokemonHP(id, -1)`. One tap, no sheet.
@@ -406,6 +411,7 @@ Panel classes: `flex max-h-[88dvh] w-full flex-col rounded-t-3xl border border-l
 | `TrainerSheet` | `lg` | Draft form (`updateTrainer`) | Sticky footer `Cancel` + `Save trainer` (`form={formId}`). |
 | `MoneySheet` | `md` | Immediate on action (`adjustPokedollars` + `setPokedollars` snapshot Undo) | Footer `Done`. Amount field + quick amount chips (`100`, `500`, `1,000`, `5,000`) + `Spend` / `Add money` buttons inside the form. |
 | `BagSheet` | `lg` | Immediate quantity steppers/removals; `addInventoryItem` on Add view submit | Single `Sheet` switching internal view `"list" ↔ "add"` (title switches `Trainer's Bag` ↔ `Add to Bag`) without opening a second overlay — no stacked sheet needed. Footer switches between `Done / Add item` and `Back to Bag / Add to Bag` (`type="submit" form={formId}`). |
+| `RestSheet` | `md` | Confirmed action (`visitPokeCenter` at `50 PD` per Pokémon, or `takeLongRest` for free) with Undo snapshot | Opened from `Rest` in Party header. Segmented toggle `Poké Center` \| `Long Rest`. Poké Center pre-selects Pokémon needing care, toggles optional HP+condition healing, blocks overspend with inline `role="alert"`, and both modes restore via `restoreRecoverySnapshot` Undo toast. |
 
 Mounting discipline:
 - `SessionScreen` tracks a single discriminated union `ActiveSheet` (`{ kind: "none" } | { kind: "trainer" } | ...`) so **only the active play sheet is mounted** on the page (with `<Sheet open onClose={closeSheet} ... />`). Local form state initializes cleanly per open; `PokemonSheet` and `AttackSheet` additionally key their inner form body by target/mode so switching targets never leaks stale draft values.

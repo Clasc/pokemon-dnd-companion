@@ -44,5 +44,5 @@ beforeEach(() => {
   uuidCounter = 0;
   window.localStorage.clear();
   window.alert = jest.fn();
-  useAppStore.setState({ trainer: null, pokemonTeam: {} });
+  useAppStore.setState({ trainer: null, pokemonTeam: {}, activePokemonId: undefined });
 });

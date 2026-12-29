@@ -4,6 +4,7 @@ import type { Trainer } from "./trainer";
 export interface SaveData {
   trainer: Trainer | null;
   pokemonTeam: PokemonTeam;
+  activePokemonId?: string;
 }
 
 export interface SaveFileEnvelope {

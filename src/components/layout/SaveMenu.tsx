@@ -62,8 +62,8 @@ export function SaveMenu() {
   }, [menuOpen]);
 
   const handleExport = () => {
-    const { trainer, pokemonTeam } = useAppStore.getState();
-    const text = serializeSave({ trainer, pokemonTeam });
+    const { trainer, pokemonTeam, activePokemonId } = useAppStore.getState();
+    const text = serializeSave({ trainer, pokemonTeam, activePokemonId });
     const blob = new Blob([text], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

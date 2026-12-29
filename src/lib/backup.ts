@@ -84,5 +84,9 @@ export function parseSaveText(text: string): SaveData {
     }
   }
 
-  return normalizeSaveData({ trainer: c.trainer, pokemonTeam: c.pokemonTeam });
+  return normalizeSaveData({
+    trainer: c.trainer,
+    pokemonTeam: c.pokemonTeam,
+    activePokemonId: c.activePokemonId,
+  });
 }

@@ -10,6 +10,7 @@ import { toInt } from "@/utils/number";
 import {
   MAX_ATTACKS,
   MAX_PARTY_SIZE,
+  POKE_CENTER_COST_PER_POKEMON,
   createDefaultPokemon,
   isFainted,
   normalizeAttack,
@@ -18,6 +19,22 @@ import {
 import { createDefaultTrainer, mergeInventoryStacks, normalizeTrainer } from "@/utils/trainer";
 import { applyExperience, clampLevel } from "@/utils/xp";
 import { SAVE_SCHEMA_VERSION, migratePersistedState, normalizeSaveData } from "./migrate";
+
+export interface RestRecoverySnapshot {
+  trainerHP: number;
+  pokedollars: number;
+  activePokemonId?: string;
+  pokemonStates: Record<
+    string,
+    {
+      currentHP: number;
+      status?: PrimaryCondition;
+      confused?: boolean;
+      flinching?: boolean;
+      pp: number[];
+    }
+  >;
+}
 
 export interface AppState extends SaveData {
   // Trainer
@@ -35,8 +52,9 @@ export interface AppState extends SaveData {
   // Party
   addPokemon: (pokemon: Partial<Pokemon> & { species: string }) => string | null;
   updatePokemon: (id: string, patch: Partial<Pokemon>) => void;
-  removePokemon: (id: string) => { pokemon: Pokemon; index: number } | null;
-  restorePokemon: (id: string, pokemon: Pokemon, index?: number) => void;
+  removePokemon: (id: string) => { pokemon: Pokemon; index: number; wasActive: boolean } | null;
+  restorePokemon: (id: string, pokemon: Pokemon, index?: number, makeActive?: boolean) => void;
+  setActivePokemon: (id: string | undefined) => void;
 
   // HP / XP / Status
   modifyPokemonHP: (id: string, delta: number) => void;
@@ -62,6 +80,14 @@ export interface AppState extends SaveData {
   restoreAllPartyPP: () => Record<string, number[]>;
   restorePartyPPSnapshot: (snapshot: Record<string, number[]>) => void;
 
+  // Rest & Poké Center
+  visitPokeCenter: (
+    pokemonIds: string[],
+    options?: { healHpAndStatus?: boolean },
+  ) => { snapshot: RestRecoverySnapshot; count: number; cost: number } | null;
+  takeLongRest: () => RestRecoverySnapshot | null;
+  restoreRecoverySnapshot: (snapshot: RestRecoverySnapshot) => void;
+
   // Money & Bag
   adjustPokedollars: (delta: number) => void;
   setPokedollars: (value: number) => void;
@@ -75,7 +101,26 @@ export interface AppState extends SaveData {
   resetAll: () => void;
 }
 
-const INITIAL_DATA: SaveData = { trainer: null, pokemonTeam: {} };
+const INITIAL_DATA: SaveData = { trainer: null, pokemonTeam: {}, activePokemonId: undefined };
+
+function captureRecoverySnapshot(state: SaveData): RestRecoverySnapshot {
+  const pokemonStates: RestRecoverySnapshot["pokemonStates"] = {};
+  for (const [id, pokemon] of Object.entries(state.pokemonTeam)) {
+    pokemonStates[id] = {
+      currentHP: pokemon.currentHP,
+      status: pokemon.status,
+      confused: pokemon.confused,
+      flinching: pokemon.flinching,
+      pp: pokemon.attacks.map((a) => a.currentPp),
+    };
+  }
+  return {
+    trainerHP: state.trainer?.currentHP ?? 0,
+    pokedollars: state.trainer?.pokedollars ?? 0,
+    activePokemonId: state.activePokemonId,
+    pokemonStates,
+  };
+}
 
 function patchPokemonInTeam(
   team: PokemonTeam,
@@ -150,15 +195,21 @@ export const useAppStore = create<AppState>()(
       },
 
       updatePokemon: (id, patch) => {
-        set((state) => ({
-          pokemonTeam: patchPokemonInTeam(state.pokemonTeam, id, (existing) => {
+        set((state) => {
+          const nextTeam = patchPokemonInTeam(state.pokemonTeam, id, (existing) => {
             const next = { ...existing, ...patch };
             if (patch.level !== undefined && clampLevel(patch.level) !== existing.level && patch.xpIntoLevel === undefined) {
               next.xpIntoLevel = 0;
             }
             return normalizePokemon(next);
-          }),
-        }));
+          });
+          const activeFainted =
+            state.activePokemonId === id && nextTeam[id] ? isFainted(nextTeam[id]) : false;
+          return {
+            pokemonTeam: nextTeam,
+            ...(activeFainted ? { activePokemonId: undefined } : {}),
+          };
+        });
       },
 
       removePokemon: (id) => {
@@ -166,20 +217,41 @@ export const useAppStore = create<AppState>()(
         const pokemon = team[id];
         if (!pokemon) return null;
         const index = Object.keys(team).indexOf(id);
+        const wasActive = get().activePokemonId === id;
         const next = { ...team };
         delete next[id];
-        set({ pokemonTeam: next });
-        return { pokemon, index };
+        set({
+          pokemonTeam: next,
+          ...(wasActive ? { activePokemonId: undefined } : {}),
+        });
+        return { pokemon, index, wasActive };
       },
 
-      restorePokemon: (id, pokemon, index) => {
-        const team = get().pokemonTeam;
+      restorePokemon: (id, pokemon, index, makeActive) => {
+        const state = get();
+        const team = state.pokemonTeam;
         if (team[id]) return;
         if (Object.keys(team).length >= MAX_PARTY_SIZE) return;
+        const normalized = normalizePokemon(pokemon);
         const entries = Object.entries(team);
         const insertAt = index !== undefined ? Math.max(0, Math.min(index, entries.length)) : entries.length;
-        entries.splice(insertAt, 0, [id, normalizePokemon(pokemon)]);
-        set({ pokemonTeam: Object.fromEntries(entries) });
+        entries.splice(insertAt, 0, [id, normalized]);
+        set({
+          pokemonTeam: Object.fromEntries(entries),
+          ...(makeActive && !state.activePokemonId && !isFainted(normalized)
+            ? { activePokemonId: id }
+            : {}),
+        });
+      },
+
+      setActivePokemon: (id) => {
+        if (!id) {
+          set({ activePokemonId: undefined });
+          return;
+        }
+        const pokemon = get().pokemonTeam[id];
+        if (!pokemon || isFainted(pokemon)) return;
+        set({ activePokemonId: id });
       },
 
       modifyPokemonHP: (id, delta) => {
@@ -189,11 +261,17 @@ export const useAppStore = create<AppState>()(
       },
 
       setPokemonHP: (id, value) => {
-        set((state) => ({
-          pokemonTeam: patchPokemonInTeam(state.pokemonTeam, id, (pokemon) =>
+        set((state) => {
+          const nextTeam = patchPokemonInTeam(state.pokemonTeam, id, (pokemon) =>
             normalizePokemon({ ...pokemon, currentHP: value }),
-          ),
-        }));
+          );
+          const activeFainted =
+            state.activePokemonId === id && nextTeam[id] ? isFainted(nextTeam[id]) : false;
+          return {
+            pokemonTeam: nextTeam,
+            ...(activeFainted ? { activePokemonId: undefined } : {}),
+          };
+        });
       },
 
       adjustExperience: (id, delta) => {
@@ -396,6 +474,106 @@ export const useAppStore = create<AppState>()(
         });
       },
 
+      visitPokeCenter: (pokemonIds, options) => {
+        const state = get();
+        const trainer = state.trainer;
+        if (!trainer) return null;
+        const uniqueIds = Array.from(new Set(pokemonIds)).filter((id) => Boolean(state.pokemonTeam[id]));
+        if (uniqueIds.length === 0) return null;
+        const cost = uniqueIds.length * POKE_CENTER_COST_PER_POKEMON;
+        if (trainer.pokedollars < cost) return null;
+
+        const healHpAndStatus = options?.healHpAndStatus ?? true;
+        const snapshot = captureRecoverySnapshot(state);
+        const nextTeam: PokemonTeam = { ...state.pokemonTeam };
+
+        for (const id of uniqueIds) {
+          const pokemon = nextTeam[id];
+          if (!pokemon) continue;
+          const restoredAttacks = pokemon.attacks.map((a) => ({ ...a, currentPp: a.maxPp }));
+          nextTeam[id] = healHpAndStatus
+            ? normalizePokemon({
+                ...pokemon,
+                currentHP: pokemon.maxHP,
+                status: undefined,
+                confused: false,
+                flinching: false,
+                attacks: restoredAttacks,
+              })
+            : { ...pokemon, attacks: restoredAttacks };
+        }
+
+        set({
+          trainer: { ...trainer, pokedollars: trainer.pokedollars - cost },
+          pokemonTeam: nextTeam,
+        });
+        return { snapshot, count: uniqueIds.length, cost };
+      },
+
+      takeLongRest: () => {
+        const state = get();
+        const trainer = state.trainer;
+        if (!trainer) return null;
+        const snapshot = captureRecoverySnapshot(state);
+        const nextTeam: PokemonTeam = {};
+
+        for (const [id, pokemon] of Object.entries(state.pokemonTeam)) {
+          nextTeam[id] = normalizePokemon({
+            ...pokemon,
+            currentHP: pokemon.maxHP,
+            status: undefined,
+            confused: false,
+            flinching: false,
+            attacks: pokemon.attacks.map((a) => ({ ...a, currentPp: a.maxPp })),
+          });
+        }
+
+        set({
+          trainer: { ...trainer, currentHP: trainer.maxHP },
+          pokemonTeam: nextTeam,
+        });
+        return snapshot;
+      },
+
+      restoreRecoverySnapshot: (snapshot) => {
+        set((state) => {
+          const nextTrainer = state.trainer
+            ? {
+                ...state.trainer,
+                currentHP: toInt(snapshot.trainerHP, state.trainer.currentHP, 0, state.trainer.maxHP),
+                pokedollars: toInt(snapshot.pokedollars, state.trainer.pokedollars, 0, 999999999),
+              }
+            : null;
+          const nextTeam: PokemonTeam = { ...state.pokemonTeam };
+          for (const [id, saved] of Object.entries(snapshot.pokemonStates)) {
+            const pokemon = nextTeam[id];
+            if (!pokemon) continue;
+            nextTeam[id] = normalizePokemon({
+              ...pokemon,
+              currentHP: saved.currentHP,
+              status: saved.status,
+              confused: saved.confused,
+              flinching: saved.flinching,
+              attacks: pokemon.attacks.map((a, i) => ({
+                ...a,
+                currentPp:
+                  saved.pp[i] !== undefined
+                    ? toInt(saved.pp[i], a.currentPp, 0, a.maxPp)
+                    : a.currentPp,
+              })),
+            });
+          }
+          const activeTarget = snapshot.activePokemonId ? nextTeam[snapshot.activePokemonId] : undefined;
+          const nextActiveId =
+            activeTarget && !isFainted(activeTarget) ? snapshot.activePokemonId : undefined;
+          return {
+            trainer: nextTrainer,
+            pokemonTeam: nextTeam,
+            activePokemonId: nextActiveId,
+          };
+        });
+      },
+
       adjustPokedollars: (delta) => {
         const trainer = get().trainer;
         if (!trainer) return;
@@ -469,10 +647,14 @@ export const useAppStore = create<AppState>()(
 
       importSaveData: (data) => {
         const normalized = normalizeSaveData(data);
-        set({ trainer: normalized.trainer, pokemonTeam: normalized.pokemonTeam });
+        set({
+          trainer: normalized.trainer,
+          pokemonTeam: normalized.pokemonTeam,
+          activePokemonId: normalized.activePokemonId,
+        });
       },
 
-      resetAll: () => set({ trainer: null, pokemonTeam: {} }),
+      resetAll: () => set({ trainer: null, pokemonTeam: {}, activePokemonId: undefined }),
     }),
     {
       name: "app-store",
@@ -480,7 +662,11 @@ export const useAppStore = create<AppState>()(
       storage: createJSONStorage(() =>
         typeof window !== "undefined" ? window.localStorage : noopStorage,
       ),
-      partialize: (state) => ({ trainer: state.trainer, pokemonTeam: state.pokemonTeam }),
+      partialize: (state) => ({
+        trainer: state.trainer,
+        pokemonTeam: state.pokemonTeam,
+        ...(state.activePokemonId ? { activePokemonId: state.activePokemonId } : {}),
+      }),
       migrate: (persistedState) => migratePersistedState(persistedState),
     },
   ),

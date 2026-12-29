@@ -12,6 +12,7 @@ import {
   HpSheet,
   MoneySheet,
   PokemonSheet,
+  RestSheet,
   StatusSheet,
   TrainerSheet,
   XpSheet,
@@ -28,6 +29,7 @@ type ActiveSheet =
   | { kind: "trainer-hp" }
   | { kind: "money" }
   | { kind: "bag" }
+  | { kind: "rest" }
   | { kind: "add-pokemon" }
   | { kind: "pokemon"; id: string }
   | { kind: "pokemon-hp"; id: string }
@@ -110,7 +112,7 @@ export default function SessionScreen() {
         />
 
         <section aria-label="Pokémon party">
-          <div className="mb-3.5 flex flex-nowrap items-center justify-between gap-2 px-0.5">
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 px-0.5">
             <div className="flex shrink-0 items-center gap-2">
               <h1 className="font-display text-xl font-semibold whitespace-nowrap text-ink sm:text-2xl">
                 Party
@@ -119,12 +121,21 @@ export default function SessionScreen() {
                 {pokemonIds.length}/{MAX_PARTY_SIZE}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {anyPpSpent ? (
                 <Button variant="secondary" size="sm" onClick={handleRestoreAllPP} className="px-2.5 sm:px-3">
                   <Icon name="refresh" size={14} /> Restore PP
                 </Button>
               ) : null}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setSheet({ kind: "rest" })}
+                aria-label="Rest or visit Poké Center"
+                className="px-2.5 sm:px-3"
+              >
+                <Icon name="heart" size={14} /> Rest
+              </Button>
               <Button
                 variant="primary"
                 size="sm"
@@ -180,6 +191,7 @@ export default function SessionScreen() {
       {sheet.kind === "trainer-hp" ? <HpSheet open onClose={closeSheet} target={{ type: "trainer" }} /> : null}
       {sheet.kind === "money" ? <MoneySheet open onClose={closeSheet} /> : null}
       {sheet.kind === "bag" ? <BagSheet open onClose={closeSheet} /> : null}
+      {sheet.kind === "rest" ? <RestSheet open onClose={closeSheet} /> : null}
       {sheet.kind === "add-pokemon" ? <PokemonSheet open onClose={closeSheet} /> : null}
       {sheet.kind === "pokemon" ? <PokemonSheet open onClose={closeSheet} pokemonId={sheet.id} /> : null}
       {sheet.kind === "pokemon-hp" ? (

@@ -13,7 +13,7 @@ import {
   formatModifier,
 } from "@/utils/attributes";
 import { totalXpForLevel, xpForNextLevel } from "@/utils/xp";
-import { MAX_ATTACKS, MAX_PARTY_SIZE } from "@/utils/pokemon";
+import { MAX_ATTACKS, MAX_PARTY_SIZE, POKE_CENTER_COST_PER_POKEMON } from "@/utils/pokemon";
 
 const CHAPTERS = [
   { id: "overview", short: "At a glance" },
@@ -44,8 +44,6 @@ const PROF_TIERS = [
   { range: "13–16", bonus: "+5" },
   { range: "17–20", bonus: "+6" },
 ];
-
-const POKEDOLLAR_PER_POKEMON_CENTER = 50;
 
 export default function RulesScreen() {
   return (
@@ -662,7 +660,7 @@ function EconomyChapter() {
                   {n} {n === 1 ? "Pokémon" : "Pokémon"}
                 </span>
                 <span className="tabular font-bold text-ink">
-                  {n * POKEDOLLAR_PER_POKEMON_CENTER} PD
+                  {n * POKE_CENTER_COST_PER_POKEMON} PD
                 </span>
               </div>
             ))}

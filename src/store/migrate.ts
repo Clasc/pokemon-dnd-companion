@@ -3,7 +3,7 @@ import type { SaveData } from "@/types/save";
 import type { Trainer } from "@/types/trainer";
 import { isPrimaryCondition } from "@/data/statuses";
 import { toInt } from "@/utils/number";
-import { normalizePokemon } from "@/utils/pokemon";
+import { isFainted, normalizePokemon } from "@/utils/pokemon";
 import { normalizeTrainer } from "@/utils/trainer";
 import { applyExperience, clampLevel, totalXpForLevel, xpForNextLevel } from "@/utils/xp";
 
@@ -108,7 +108,15 @@ export function normalizeSaveData(input: unknown): SaveData {
     }
   }
 
-  return { trainer, pokemonTeam };
+  const rawActiveId = typeof root.activePokemonId === "string" ? root.activePokemonId : undefined;
+  const activeTarget = rawActiveId ? pokemonTeam[rawActiveId] : undefined;
+  const activePokemonId = activeTarget && !isFainted(activeTarget) ? rawActiveId : undefined;
+
+  return {
+    trainer,
+    pokemonTeam,
+    ...(activePokemonId ? { activePokemonId } : {}),
+  };
 }
 
 export function migratePersistedState(persistedState: unknown): SaveData {

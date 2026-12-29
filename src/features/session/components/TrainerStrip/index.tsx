@@ -9,6 +9,7 @@ import { MAX_PARTY_SIZE, getPokemonDisplayName, isFainted } from "@/utils/pokemo
 import { Icon } from "@/components/shared/Icon";
 import { Bar } from "@/components/shared/ui/Bar";
 import { Sprite } from "@/components/shared/ui/Sprite";
+import { cn } from "@/utils/cn";
 
 interface TrainerStripProps {
   onOpenProfile: () => void;
@@ -34,6 +35,7 @@ export function TrainerStrip({
 }: TrainerStripProps) {
   const trainer = useAppStore((s) => s.trainer);
   const pokemonTeam = useAppStore((s) => s.pokemonTeam);
+  const activePokemonId = useAppStore((s) => s.activePokemonId);
 
   if (!trainer) return null;
 
@@ -98,6 +100,7 @@ export function TrainerStrip({
             const [id, p] = entry;
             const pTier = getHpTier(p.currentHP, p.maxHP);
             const fainted = isFainted(p);
+            const isActive = activePokemonId === id;
             const dotColor = p.status
               ? STATUS_META[p.status].dot
               : p.confused
@@ -108,9 +111,12 @@ export function TrainerStrip({
                 key={id}
                 type="button"
                 onClick={() => onSelectPartyMember(id)}
-                aria-label={`${getPokemonDisplayName(p)} — HP ${p.currentHP} of ${p.maxHP}${fainted ? ", fainted" : p.status ? `, ${STATUS_META[p.status].label}` : ""}. Jump to card`}
+                aria-label={`${getPokemonDisplayName(p)} — HP ${p.currentHP} of ${p.maxHP}${fainted ? ", fainted" : p.status ? `, ${STATUS_META[p.status].label}` : ""}${isActive ? ", active" : ""}. Jump to card`}
                 title={getPokemonDisplayName(p)}
-                className="relative flex h-8 w-8 items-center justify-center rounded-full bg-surface"
+                className={cn(
+                  "relative flex h-8 w-8 items-center justify-center rounded-full bg-surface",
+                  isActive ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : "",
+                )}
                 style={{ boxShadow: `inset 0 0 0 2px ${hpRingHex(pTier)}` }}
               >
                 <Sprite

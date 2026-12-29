@@ -6,3 +6,4 @@ export { PokemonSheet } from "./components/PokemonSheet";
 export { TrainerSheet } from "./components/TrainerSheet";
 export { MoneySheet } from "./components/MoneySheet";
 export { BagSheet } from "./components/BagSheet";
+export { RestSheet } from "./components/RestSheet";

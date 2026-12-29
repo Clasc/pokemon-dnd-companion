@@ -32,8 +32,10 @@ export function createSampleSave(): SaveData {
     ],
   });
 
+  const sparkyId = id();
+
   const pokemonTeam = {
-    [id()]: createDefaultPokemon({
+    [sparkyId]: createDefaultPokemon({
       species: "Pikachu",
       nickname: "Sparky",
       type1: "electric",
@@ -102,5 +104,5 @@ export function createSampleSave(): SaveData {
     }),
   };
 
-  return { trainer, pokemonTeam };
+  return { trainer, pokemonTeam, activePokemonId: sparkyId };
 }

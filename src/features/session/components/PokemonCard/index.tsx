@@ -36,8 +36,10 @@ export const PokemonCard = memo(function PokemonCard({
   onOpenAttackEdit,
 }: PokemonCardProps) {
   const pokemon = useAppStore((s) => s.pokemonTeam[id]);
+  const isActive = useAppStore((s) => s.activePokemonId === id);
   const modifyPokemonHP = useAppStore((s) => s.modifyPokemonHP);
   const adjustAttackPP = useAppStore((s) => s.adjustAttackPP);
+  const setActivePokemon = useAppStore((s) => s.setActivePokemon);
 
   if (!pokemon) return null;
 
@@ -64,42 +66,80 @@ export const PokemonCard = memo(function PokemonCard({
       aria-label={name}
       className={cn(
         "flex flex-col rounded-3xl border bg-surface p-3.5 shadow-card transition-colors sm:p-4",
-        highlighted ? "anim-highlight border-accent" : fainted ? "border-line" : tier === "low" ? "border-hp-low/45" : "border-line",
+        highlighted
+          ? "anim-highlight border-accent"
+          : fainted
+            ? "border-line"
+            : tier === "low"
+              ? "border-hp-low/45"
+              : isActive
+                ? "border-accent/55 ring-2 ring-accent/15"
+                : "border-line",
       )}
     >
-      {/* 1. Header — opens details/edit sheet */}
-      <button
-        type="button"
-        onClick={() => onOpenDetails(id)}
-        aria-label={`Open ${name} details`}
-        className="flex w-full items-start gap-3 rounded-xl text-left transition-opacity hover:opacity-85"
-      >
-        <Sprite
-          src={pokemon.spriteUrl}
-          alt=""
-          decorative
-          type={pokemon.type1}
-          size={56}
-          className={fainted ? "opacity-60 grayscale" : ""}
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
+      {/* 1. Header — details button + sibling active toggle */}
+      <div className="flex items-start gap-2">
+        <button
+          type="button"
+          onClick={() => onOpenDetails(id)}
+          aria-label={`Open ${name} details`}
+          className="flex min-w-0 flex-1 items-start gap-3 rounded-xl text-left transition-opacity hover:opacity-85"
+        >
+          <Sprite
+            src={pokemon.spriteUrl}
+            alt=""
+            decorative
+            type={pokemon.type1}
+            size={56}
+            className={fainted ? "opacity-60 grayscale" : ""}
+          />
+          <div className="min-w-0 flex-1">
             <h3 className={cn("font-display truncate text-lg font-semibold leading-snug", fainted ? "text-ink-muted" : "text-ink")}>
               {name}
             </h3>
-            <Icon name="chevron-right" size={18} className="mt-0.5 text-ink-subtle" />
+            {pokemon.nickname ? (
+              <p className="truncate text-xs text-ink-subtle">{pokemon.species}</p>
+            ) : null}
+            {pokemon.type1 || pokemon.type2 ? (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                {pokemon.type1 ? <TypeBadge type={pokemon.type1} size="xs" /> : null}
+                {pokemon.type2 ? <TypeBadge type={pokemon.type2} size="xs" /> : null}
+              </div>
+            ) : null}
           </div>
-          {pokemon.nickname ? (
-            <p className="truncate text-xs text-ink-subtle">{pokemon.species}</p>
-          ) : null}
-          {pokemon.type1 || pokemon.type2 ? (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1">
-              {pokemon.type1 ? <TypeBadge type={pokemon.type1} size="xs" /> : null}
-              {pokemon.type2 ? <TypeBadge type={pokemon.type2} size="xs" /> : null}
-            </div>
-          ) : null}
-        </div>
-      </button>
+        </button>
+
+        <button
+          type="button"
+          disabled={fainted}
+          aria-pressed={isActive}
+          onClick={() => setActivePokemon(isActive ? undefined : id)}
+          aria-label={
+            fainted
+              ? `${name} is fainted and cannot be sent out`
+              : isActive
+                ? `${name} is active in battle. Tap to bench`
+                : `Send out ${name} as active Pokémon`
+          }
+          className={cn(
+            "mt-0.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold transition-colors",
+            fainted
+              ? "cursor-not-allowed border border-line bg-surface-subtle/50 text-ink-subtle opacity-60"
+              : isActive
+                ? "bg-accent text-white shadow-sm hover:bg-accent-hover"
+                : "border border-line bg-surface-subtle/70 text-ink-muted hover:border-accent/50 hover:bg-accent-soft/50 hover:text-accent-hover",
+          )}
+        >
+          {isActive ? (
+            <>
+              <span className="h-1.5 w-1.5 rounded-full bg-white" aria-hidden="true" />
+              Active
+            </>
+          ) : (
+            "Send out"
+          )}
+        </button>
+      </div>
 
       {/* 2. HP — inline 1-tap steppers + tappable readout for exact/chunk sheet */}
       <div className="mt-3 flex items-center gap-2">

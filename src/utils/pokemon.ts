@@ -7,6 +7,7 @@ import { MAX_LEVEL, clampLevel, xpForNextLevel } from "./xp";
 
 export const MAX_PARTY_SIZE = 6;
 export const MAX_ATTACKS = 4;
+export const POKE_CENTER_COST_PER_POKEMON = 50;
 
 export function getPokemonDisplayName(pokemon: Pick<Pokemon, "nickname" | "species">): string {
   return pokemon.nickname?.trim() || pokemon.species.trim() || "Unnamed Pokémon";

@@ -242,7 +242,7 @@ function PokemonFormInner({ mode, pokemonId, initial, formId, onClose }: InnerPr
       showToast(`Removed ${name} from party`, {
         action: {
           label: "Undo",
-          onClick: () => restorePokemon(pokemonId, removed.pokemon, removed.index),
+          onClick: () => restorePokemon(pokemonId, removed.pokemon, removed.index, removed.wasActive),
         },
       });
     }
