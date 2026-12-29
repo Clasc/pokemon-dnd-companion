@@ -3,6 +3,8 @@ import { Fraunces, IBM_Plex_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/shared/Toast";
 import { TopBar } from "@/components/layout/TopBar";
+import { AuthProvider } from "@/features/auth/AuthContext";
+import { AuthGate } from "@/features/auth/AuthGate";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -26,7 +28,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Field Guide — Pokémon & D&D Companion",
   description:
-    "A sleek, local-first tabletop ledger for your Pokémon + D&D trainer and party: HP, PP, XP, attacks, status conditions, and type matchups.",
+    "A tabletop companion for your Pokémon + D&D trainer and party: HP, PP, XP, attacks, status conditions, and type matchups — backed up privately to your Google account.",
   icons: {
     icon: "/favicon.svg",
   },
@@ -51,8 +53,12 @@ export default function RootLayout({
     >
       <body className="min-h-screen font-sans antialiased">
         <ToastProvider>
-          <TopBar />
-          <main>{children}</main>
+          <AuthProvider>
+            <AuthGate>
+              <TopBar />
+              <main>{children}</main>
+            </AuthGate>
+          </AuthProvider>
         </ToastProvider>
       </body>
     </html>

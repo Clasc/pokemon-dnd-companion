@@ -7,10 +7,15 @@
 
 ## Description
 
-After cleaning up the rebuild's `package.json` dependencies, `npm audit` still reports vulnerabilities that cannot all be resolved within the project's pinned dependency versions:
+> **Update 2026-12-29 (Next security bump for public Vercel + Google login):** `next` and `eslint-config-next` were upgraded from `15.4.10` to exact `15.5.31` (with user approval for cloud auth) and `sharp` resolved to patched `0.35.x`. Measured with read-only `npm audit --json`:
+> - **`npm audit --omit=dev` (production):** now **2 vulnerabilities** — **0 critical, 1 high, 1 moderate** (down from 3 / 1 critical, 2 high). Remaining production flags: `postcss@8.4.31` nested inside `node_modules/next/node_modules/postcss` (high — build-time CSS sourceMapping advisories, not shipped to browser runtime) and `next` aggregate (moderate) marked by npm as resolvable only via Next `16.x` (`isSemVerMajor: true`). `sharp` production high advisories are resolved. All 225 pre-auth tests and production build verified green on `15.5.31`.
+> - **`npm audit` (all deps including dev):** now **17 vulnerabilities** — **0 critical, 6 high, 11 moderate** (down from 26 / 1 critical, 7 high, 18 moderate).
+>
+> Status stays `Open` for the remaining Next-16-only nested `postcss` advisory and dev-only `jest`/`parse5`/`glob`/`tar` advisories below. The original 2026-12-27 figures are kept in **Notes** for history.
 
-- **`npm audit` (all dependencies, including devDependencies):** **26 vulnerabilities** — **1 critical, 7 high, 18 moderate, 0 low, 0 info** (26 flagged package entries: 3 direct, 23 transitive).
-- **`npm audit --omit=dev` (production dependency tree only):** **3 vulnerabilities** — **1 critical, 2 high, 0 moderate, 0 low** (`next`, `sharp`, and Next's bundled `postcss`).
+Original 2026-12-27 baseline (before the 15.5.31 bump):
+- **`npm audit` (all dependencies):** **26 vulnerabilities** — **1 critical, 7 high, 18 moderate, 0 low, 0 info**.
+- **`npm audit --omit=dev` (production only):** **3 vulnerabilities** — **1 critical, 2 high**.
 
 All figures below were measured by running read-only `npm audit --json` and `npm audit --omit=dev --json` in the `feature-field-guide-rebuild` worktree on **2026-12-27** (with installed `node_modules` present). Numbers will change as npm's advisory database or lockfile changes.
 

@@ -2,7 +2,7 @@
 
 A warm, local-first tabletop ledger for playing **Pokémon + Dungeons & Dragons** at the same table. Built for players (not DMs): track your Trainer, a party of up to 6 Pokémon, HP, PP, XP, Armor Class, status conditions, Pokédollars, and your Bag — with fast dual-type matchup and rules lookups one tap away.
 
-Everything lives in your browser. No account, no server database, no page reloads mid-session.
+Your party backs up privately to **your Google account** in the cloud (Firebase Authentication + Cloud Firestore), with an instant local mirror while you're signed in so table Wi-Fi drops never interrupt play. Sign in once and continue on any phone, tablet, or laptop.
 
 ---
 
@@ -54,6 +54,45 @@ npm run build
 npm start
 ```
 
+## Google Login & Cloud Saves Setup
+
+Google login is **required** — every player signs in with their Google account and gets **one private cloud save** (their `saves/{uid}` document in Cloud Firestore). Each player's save is protected by Firestore Security Rules and is never readable by other users.
+
+### 1. Create a Firebase project (free Spark plan is plenty)
+1. Open [console.firebase.google.com](https://console.firebase.google.com/) → **Add project** (accept Firebase defaults; Analytics optional/not needed).
+2. In the left menu open **Build → Authentication → Get started** → **Sign-in method** tab → enable **Google** provider (pick a support email — Google manages the OAuth consent client automatically, no manual OAuth client secret needed) → **Save**.
+3. Open **Project Overview → Add app (or ⚙️ → Project settings → Your apps) → Web app (`</>`)**. Register an app nickname (e.g. `field-guide-web`). Copy the four public config values into your local `.env.local` (gitignored):
+   ```bash
+   cp .env.local.example .env.local
+   # Fill in NEXT_PUBLIC_FIREBASE_API_KEY, NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+   # NEXT_PUBLIC_FIREBASE_PROJECT_ID, NEXT_PUBLIC_FIREBASE_APP_ID in .env.local
+   ```
+   (Firebase web config values are **public identifiers, not secrets** — security is enforced by Authentication and Firestore Security Rules.)
+
+### 2. Enable Cloud Firestore & publish Security Rules
+1. In Firebase Console go to **Build → Firestore Database → Create database** → choose a region close to your players (production mode is fine because we deploy our own rules next) → **Enable**.
+2. Publish the rules in `firestore.rules` — either:
+   - **Easiest (Console):** open **Firestore Database → Rules**, delete existing rules, paste the contents of [`firestore.rules`](./firestore.rules) from this repo, and click **Publish**.
+   - **Or via CLI:** run `npx firebase-tools login` once, then `npx firebase-tools use --add` (pick your project ID) and `npx firebase-tools deploy --only firestore:rules`.
+3. Confirm **Rules Playground** blocks unauthenticated reads: `saves/{uid}` allows only `request.auth.uid == userId`, and everything else is denied by default.
+
+### 3. Add Authorized Domains (so Google login is allowed)
+In Firebase Console → **Authentication → Settings → Authorized domains**:
+- `localhost` is enabled by default.
+- Add your **Vercel production domain** (e.g. `pokemon-dnd-companion.vercel.app`) — and any custom domain.
+- If testing on a phone over LAN (`http://192.168.x.x:3100`), also add that LAN IP (`192.168.178.39`); otherwise test Google sign-in on `http://localhost:3100` or the Vercel URL (Firebase Google popup requires an authorized origin hostname).
+
+### 4. Connect to Vercel
+In your Vercel project → **Settings → Environment Variables**, add the **same 4 variables** from `.env.local`:
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+- `NEXT_PUBLIC_FIREBASE_APP_ID`
+
+Add them to **Production** **and** **Preview** environments. Then **redeploy** your latest commit (Next.js inlines `NEXT_PUBLIC_*` variables at build time, so an existing deployment won't pick them up until redeployed).
+
+> ⚠️ **Do not merge to `main` before Production Firebase env vars are set on Vercel.** Google login is mandatory — a production build without these variables intentionally shows a setup-required screen instead of anonymous local storage.
+
 ## Scripts
 
 | Command | What it does |
@@ -97,7 +136,9 @@ Old URLs still work and redirect automatically (configured in `next.config.ts`):
 
 ## How Your Data Is Stored & Backed Up
 
-- **Local browser storage:** your save is persisted automatically by Zustand in `localStorage` under the key **`app-store`**, schema **version 2** (envelope `{ state: { trainer, pokemonTeam }, version: 2 }`). Only your trainer and party are persisted.
+- **Cloud save (source of truth):** after Google sign-in, your `{ trainer, pokemonTeam, activePokemonId? }` save syncs to Cloud Firestore at `saves/{yourUid}` (schema version 2, debounced 600ms on edits, real-time updates from other devices via `onSnapshot`). Normalized via `normalizeSaveData` on every read and write.
+- **Local offline mirror (while signed in):** Zustand persists the active session under `app-store` and mirrors it to `cloud-mirror:{uid}` so offline taps work instantly. Signing out deletes both `cloud-mirror:{uid}` and `app-store` and resets store state — a second account on the same browser never sees the first account's data. Firestore itself uses an **in-memory-only cache** (no IndexedDB persistence across users).
+- **First-login local import:** if your Google account has no cloud save yet and this browser has an existing non-empty `app-store` save, a confirm sheet offers **Import local save** or **Start fresh** (never silently overwrites either).
 - **Automatic migration from older saves:** when you open an older save (unversioned/legacy schema), `src/store/migrate.ts` upgrades it on load — converting string levels to numbers, legacy species/nickname fields to `species` + `nickname`, legacy status objects to clean `status`/`confused`/`flinching` flags, old XP fields to `xpIntoLevel`, compacting attack lists, and defaulting missing Pokédollars to `0`. **Your existing party is preserved.**
 - **Browser scope:** saves belong to the specific browser profile and origin on that device. Clearing site data or switching browsers/devices starts fresh unless you export a backup first.
 - **Cache vs save:** PokéAPI suggestion caches live under separate `pokeapi-cache:v1:*` keys and can be cleared freely by the browser without affecting your `app-store` save (and vice versa).
@@ -118,10 +159,11 @@ Old URLs still work and redirect automatically (configured in `next.config.ts`):
 
 | Layer | Choice |
 |---|---|
-| Framework | Next.js `15.4.10` (App Router, Turbopack dev) |
+| Framework | Next.js `15.5.31` (App Router, Turbopack dev) |
 | UI library | React `19.1.0` |
 | Language | TypeScript `5.9.2` (`strict`) |
-| State & persistence | Zustand `5.0.7` (`persist` → `localStorage`) |
+| State & persistence | Zustand `5.0.7` (in-memory state) + Cloud Firestore cloud save & per-user localStorage offline mirror |
+| Auth | Firebase Authentication `13.5.1` (Google provider) |
 | Styling | Tailwind CSS `4.1.9` (CSS-first `@theme` tokens in `src/app/globals.css`) |
 | Fonts | Fraunces (display), Outfit (UI), IBM Plex Mono (tabular numbers) via `next/font/google` |
 | Testing | Jest `30` (`next/jest` SWC) + Testing Library + `user-event` + `jest-dom` |

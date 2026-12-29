@@ -6,7 +6,7 @@ Operational guide for AI agents working on **Pokémon D&D Companion — Trainer'
 
 ## 1. Project Overview
 
-Player-focused, local-first tabletop ledger for a homebrew **Pokémon + D&D** campaign: one Trainer, a party of up to **6** Pokémon (max **4** attacks each), HP/PP/XP/AC/status tracking, Pokédollars & bag, and fast table reference lookups. Local browser persistence only — no backend, accounts, or DM mode.
+Player-focused tabletop companion for a homebrew **Pokémon + D&D** campaign: one Trainer, a party of up to **6** Pokémon (max **4** attacks each), HP/PP/XP/AC/status tracking, Pokédollars & bag, and fast table reference lookups. **Google login is required** (user-approved 2026-12-29, overriding the original local-only rule): saves live per-user in Cloud Firestore (`saves/{uid}`) with a per-user localStorage offline mirror cleared on logout. Still no custom backend server, no DM mode, and no multiplayer table sync.
 
 - **Routes (3):**
   - `/` → `src/app/page.tsx` → `SessionScreen` (`src/features/session/SessionScreen.tsx`)
@@ -14,7 +14,7 @@ Player-focused, local-first tabletop ledger for a homebrew **Pokémon + D&D** ca
   - `/rules` → `src/app/rules/page.tsx` → `RulesScreen` (`src/features/rules/RulesScreen.tsx` — **pure tabletop house-rulebook** teaching how to apply the Pokémon house rules onto standard D&D 5e at the table — never app-usage/tap instructions)
   - Legacy redirects in `next.config.ts`: `/dashboard`, `/trainer`, `/pokemon`, `/pokemon/:path*` → `/`; `/rulebook` → `/rules`.
 - **All play editing happens in `Sheet` overlays** on `/` — never navigate away mid-session to edit. Reference and Rules are read-only lookup/guide pages.
-- **App chrome:** sticky `TopBar` (`src/components/layout/TopBar.tsx`) with brand link, `Session | Reference | Rules` segmented links in one `<nav aria-label="Primary">` (two CSS rows on `<640px` — brand+SaveMenu row then full-width nav — and a slim `h-14` inline row at `≥640px`), and `SaveMenu` on the right. Each link sets `aria-current="page"` only for its own route. **No sidebar, no bottom tab bar.** `<ToastProvider>` wraps the app in `src/app/layout.tsx`.
+- **App chrome:** sticky `TopBar` (`src/components/layout/TopBar.tsx`) with brand link, `Session | Reference | Rules` segmented links in one `<nav aria-label="Primary">` (two CSS rows on `<640px` — brand+SaveMenu+AccountMenu row then full-width nav — and a slim `h-14` inline row at `≥640px`), and `SaveMenu` + `AccountMenu` (`Account and sync options`: user email, live sync status, `Retry sync now` when offline/error, `Sign out`) on the right. Each link sets `aria-current="page"` only for its own route. **No sidebar, no bottom tab bar.** `src/app/layout.tsx` wraps the app in `<ToastProvider><AuthProvider><AuthGate>` (unauthenticated visitors get `LoginScreen`, never app content).
 
 ---
 
@@ -22,10 +22,11 @@ Player-focused, local-first tabletop ledger for a homebrew **Pokémon + D&D** ca
 
 | Aspect | Pinned Tech |
 |---|---|
-| Framework | Next.js `15.4.10` (App Router, `next dev --turbopack`) |
+| Framework | Next.js `15.5.31` (App Router, `next dev --turbopack`) |
 | UI | React `19.1.0` / React DOM `19.1.0` |
 | Language | TypeScript `5.9.2` (`strict: true`) |
-| State | Zustand `5.0.7` (`persist` middleware, `localStorage`) |
+| State | Zustand `5.0.7` (`persist` local mirror) + Firestore cloud sync |
+| Auth & cloud | Firebase `13.5.1` (`firebase/auth` Google provider + `firebase/firestore` client SDK, lazy-loaded via dynamic import) |
 | Styling | Tailwind CSS `4.1.9` — CSS-first `@theme` in `src/app/globals.css` |
 | Testing | Jest `^30.0.5` + `@testing-library/react` + `user-event` + `jest-dom` (SWC via `next/jest`) |
 | Lint | ESLint `9.9.1` (`eslint.config.mjs` flat config, `eslint .`) |
@@ -50,18 +51,20 @@ Jest config lives in **`jest.config.js`** (plain JS, `next/jest` SWC transform �
 
 ```
 src/
-  app/                      # layout.tsx (fonts, ToastProvider, TopBar), globals.css (@theme), page.tsx (/), reference/page.tsx, rules/page.tsx
+  app/                      # layout.tsx (ToastProvider + AuthProvider + AuthGate, TopBar), globals.css, page.tsx (/), reference/page.tsx, rules/page.tsx
   components/
-    layout/                 # TopBar, SaveMenu (export/import/sample/reset)
+    layout/                 # TopBar, SaveMenu (export/import/sample/reset), AccountMenu (sync status, sign out)
     shared/                 # Icon.tsx, TypeBadge.tsx, Toast/, ui/{Sheet,Combobox,Button,IconButton,Field,Bar,Sprite}
   features/
+    auth/                   # AuthContext, AuthGate, LoginScreen, SetupScreen, LoadingScreen, ImportLocalSaveSheet
     session/                # SessionScreen + components/{PokemonCard,TrainerStrip,Onboarding}
     sheets/                 # HpSheet, XpSheet, StatusSheet, AttackSheet, PokemonSheet, TrainerSheet, MoneySheet, BagSheet, RestSheet
                             # (each in components/<Name>/index.tsx, re-exported from sheets/index.ts barrel)
     reference/              # ReferenceScreen (type matchups, statuses, abilities & AC, level & XP)
     rules/                  # RulesScreen (guided homebrew rulebook at /rules)
   store/                    # index.ts (useAppStore), migrate.ts (v2 migration), useHasHydrated.ts
-  lib/                      # pokeapi.ts (SWR cache + PokeAPI), useResourceList.ts, backup.ts (JSON export/import)
+  lib/                      # pokeapi.ts (SWR cache + PokeAPI), useResourceList.ts, backup.ts (JSON export/import),
+                            # auth/types.ts, cloud/{types,firestoreGateway,syncController,localMirror}.ts, firebase/{config,client,authAdapter}.ts
   data/                     # pokemonTypes.ts (TYPE_META), statuses.ts (STATUS_META), typeChart.ts, sampleSave.ts
   types/                    # pokemon.ts, trainer.ts, ability.ts, save.ts
   utils/                    # hp.ts, xp.ts, pokemon.ts, trainer.ts, attributes.ts, typeEffectiveness.ts,
@@ -145,7 +148,13 @@ Loaded in `src/app/layout.tsx` → mapped in `@theme`:
   - `PokemonCard` is `React.memo` and subscribes to its own `id` slice (`s.pokemonTeam[id]`).
 - **Store-enforced invariants:** `MAX_PARTY_SIZE = 6`, `MAX_ATTACKS = 4` (`src/utils/pokemon.ts`) — `addPokemon` returns `null` when full; `addAttack` returns `false` at cap.
 - **No dev auto-seeding:** store never imports `@/fixtures` or `@/data/sampleSave`. Sample party (`createSampleSave`) loads only on explicit user click (`Onboarding` or `SaveMenu`).
-- **Persistence & migration:** `persist` key `"app-store"`, `version: SAVE_SCHEMA_VERSION` (`2`), `partialize` to `{ trainer, pokemonTeam }` (plus optional `activePokemonId` when set). `src/store/migrate.ts` (`migratePersistedState` → `normalizeSaveData`) migrates legacy saves on load (string `level` → number, legacy `type` species → `species` and legacy `name` → `nickname`, missing `pokedollars` → 0, sparse `null` attack arrays compacted to max 4, `primaryStatus`/`confusion`/`temporaryEffects` → `status`/`confused`/`flinching`, `experience`/`xpSinceLevelUp` → `xpIntoLevel`, and validates `activePokemonId` against non-fainted party members). **Existing players keep their saved party.** Never break this path.
+- **Persistence & migration:** `persist` key `"app-store"`, `version: SAVE_SCHEMA_VERSION` (`2`), `partialize` to `{ trainer, pokemonTeam }` (plus optional `activePokemonId` when set). `src/store/migrate.ts` (`migratePersistedState` → `normalizeSaveData`) migrates legacy saves on load (string `level` → number, legacy `type` species → `species` and legacy `name` → `nickname`, missing `pokedollars` → 0, sparse `null` attack arrays compacted to max 4, `primaryStatus`/`confusion`/`temporaryEffects` → `status`/`confused`/`flinching`, `experience`/`xpSinceLevelUp` → `xpIntoLevel`, and validates `activePokemonId` against non-fainted party members). Never break this normalization path — cloud reads/writes and JSON backups also run through `normalizeSaveData`.
+- **Cloud sync & local mirror (`src/lib/cloud/`, `src/features/auth/`):**
+  - One Firestore document per user at `saves/{uid}` (`{ userId, data, schemaVersion, revision, clientId, updatedAt }`). Protected by `firestore.rules` (owner-only `request.auth.uid == userId`, default-deny all other paths). Deploy rules via Firebase Console or `npx firebase-tools deploy --only firestore:rules`.
+  - `CloudSyncController` (`src/lib/cloud/syncController.ts`) drives real-time `onSnapshot` pull + debounced (600ms) push, suppresses self-echoes via `clientId`/`lastKnownJson`/`lastAckedJson` baselines, never clobbers unacknowledged local edits (dirty = `sliceJson() !== lastAckedJson`), applies external device changes via `importSaveData`, and tracks `CloudSyncStatus` (`loading | syncing | synced | offline | error`). **Firestore `setDoc` promises hang offline** — never await/block UI on them; rely on the local mirror for instant offline play.
+  - Per-user mirror key `cloud-mirror:{uid}` (and active `"app-store"`) is written directly from store state via `mirrorActiveStoreToUser`. Explicit `signOut` calls `clearUserLocalData(uid)` + `resetAll()` + removes `"app-store"` — never skip this cleanup. Firestore uses `memoryLocalCache()` (no cross-user IndexedDB writes).
+  - First-login import: only when cloud doc is missing AND non-empty legacy local save exists AND user not yet prompted on that browser (`cloud-import-prompted:{uid}`), show `ImportLocalSaveSheet` (`Sheet` confirm: `Import local save` vs `Start fresh`). Never silently overwrite cloud saves.
+  - Never statically import `firebase/auth` or `firebase/firestore` in modules imported by `layout.tsx` unconditionally at top level if Jest runs them (`firebase/*` resolves to Node CJS builds requiring Node `fetch` in jsdom) — `AuthContext` lazy-imports them via `import()` only in browser/non-test runs. `AuthContext` default context in `NODE_ENV === "test"` is an inert signed-in user so bare component tests pass without Firebase env vars or store mocks. Tests for auth/sync use injected fake `AuthAdapter`/`CloudSaveGateway` with the real `useAppStore`.
 - **Hydration:** use `useHasHydrated` (`src/store/useHasHydrated.ts`, `useSyncExternalStore` over `persist.hasHydrated`) to show the lightweight `SessionSkeleton` on first frame. Never add splash timers, full-screen blockers, `body` class gating, or direct DOM removal.
 - **Naming model:** `species` = species name (never call it `type`), `nickname` = optional nickname; display via `getPokemonDisplayName` (`nickname || species`). Elemental types are `type1` / `type2` (`PokemonType`, `type2 !== type1`).
 - **XP:** Medium Fast `n³` curve in `src/utils/xp.ts`: `totalXpForLevel(n) = n³`, `xpForNextLevel(l) = 3l² + 3l + 1` (≥ 7 below cap — loop cannot spin). Store only `level` (1–100) and `xpIntoLevel` (0 to next-level cost) — legacy triple XP fields are gone. `applyExperience` handles auto level-ups (capped at 100, `xpIntoLevel` resets to 0 at 100) and subtracting XP within the current level (clamped at 0, never drops level on subtract). Level-up shows a toast with **Adjust stats** shortcut (`XpSheet`); stats never auto-scale.
@@ -171,7 +180,8 @@ Loaded in `src/app/layout.tsx` → mapped in `@theme`:
   - Async detail fetches use race tokens and dirty-field guards (`typesDirtyRef`, `ppDirtyRef` on PP edits, `AttackSheet` move PP only auto-fills when `ppDirtyRef` is false).
   - **`window.alert` is never used.** Show inline field errors with `role="alert"` (via `Field` `error`) and focus the first invalid control with `focusFirstInvalidField` (`src/utils/validation.ts`).
 - **Sprites:** hotlinked tiny pixel PNGs from `raw.githubusercontent.com/PokeAPI/sprites` (~3 KB, `getPixelSpriteUrl(id)`), rendered only via shared `<Sprite>` (`ui/Sprite`) — plain `<img className="pixelated">` (deliberately **not** `next/image`, so offline works without optimizer roundtrips), `referrerPolicy="no-referrer"`, lazy decoding, `onError` fallback to type-emblem `<TypeIcon>` on `TYPE_META` tint.
-- **Backup & restore (`src/lib/backup.ts` + `src/components/layout/SaveMenu.tsx`):** `serializeSave` writes envelope `{ app: "pokemon-dnd-companion", schemaVersion: 2, exportedAt, data }` to `pokemon-field-guide-YYYY-MM-DD.json`. `parseSaveText` strictly validates before state is touched (also accepts raw Zustand `{ state, version }` persist envelopes and bare `SaveData`) and throws friendly error messages (shown in error toasts). Import shows a preview confirm `Sheet` before `importSaveData`.
+- **What syncs vs stays local:** only `SaveData` (`trainer`, `pokemonTeam`, optional `activePokemonId`) syncs to Firestore. PokéAPI SWR cache (`pokeapi-cache:v1:*`), `cloud-import-prompted:*` UI flags, and session flags stay in localStorage and never sync to Firestore.
+- **Backup & restore (`src/lib/backup.ts` + `src/components/layout/SaveMenu.tsx`):** JSON export/import still works for signed-in users (manual backup / moving a save file to another account); `serializeSave` writes envelope `{ app: "pokemon-dnd-companion", schemaVersion: 2, exportedAt, data }` to `pokemon-field-guide-YYYY-MM-DD.json`. `parseSaveText` strictly validates before state is touched (also accepts raw Zustand `{ state, version }` persist envelopes and bare `SaveData`) and throws friendly error messages (shown in error toasts). Import shows a preview confirm `Sheet` before `importSaveData`.
 
 ---
 
@@ -226,7 +236,7 @@ Principles: test behavior through real components and the **real Zustand store**
 ## 9. Guardrails (Do NOT Without Explicit User Approval)
 
 - No new state managers, styling systems (no CSS-in-JS / styled-components), or test frameworks/runners.
-- No backend, server persistence, auth, accounts, multiplayer, or DM mode.
+- **Accounts & persistence boundary (updated 2026-12-29 with user approval):** Google login via Firebase Auth + per-user Firestore cloud saves ARE the approved model (replacing the old "no backend/auth" rule). Do NOT add NextAuth, custom backend routes/server persistence, additional auth providers, multi-save slots, or DM/multiplayer sync without explicit user approval. Never loosen `firestore.rules` owner checks (`request.auth.uid == userId`).
 - No bundled offline Pokémon datasets or sprite packs (live PokeAPI via `src/lib/pokeapi.ts` is the approved path).
 - No auto-seeding fixtures or sample party into the store on startup or in development.
 - No `window.alert` / `confirm` / `prompt` for validation or dialogs — use inline errors and `Sheet` confirmations.

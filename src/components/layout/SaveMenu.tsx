@@ -265,7 +265,7 @@ export function SaveMenu() {
         open={resetOpen}
         onClose={() => setResetOpen(false)}
         title="Reset all data?"
-        subtitle="This clears your trainer, party, bag, and Pokédollars from this browser."
+        subtitle="This clears your trainer, party, bag, and Pokédollars from your save (cloud and this device)."
         footer={
           <div className="flex gap-2.5">
             <Button variant="secondary" className="flex-1" onClick={() => setResetOpen(false)}>

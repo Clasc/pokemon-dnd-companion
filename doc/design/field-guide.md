@@ -263,6 +263,15 @@ Source: `src/components/layout/TopBar.tsx` and `SaveMenu.tsx` (mounted in `src/a
 
 There is **no sidebar and no bottom navigation bar**.
 
+- **`AccountMenu` (right of `SaveMenu`, added 2026-12-29 for Google cloud saves):** `<button>` `h-11 w-11 rounded-xl` containing an 8×8 monogram circle (`font-display bg-accent-soft text-accent-hover`, initial of display name or email prefix), `aria-label="Account and sync options"`, `aria-haspopup="menu"`, `aria-expanded`. Popover `role="menu"` (`w-72`, `absolute right-0 top-full z-40 mt-2 rounded-2xl border-line bg-surface shadow-pop`) shows user name/email, live sync status line (`aria-live="polite"` with dot tokens `bg-hp-high` saved / `bg-xp` syncing / `bg-hp-mid` offline / `bg-hp-low` error), optional `Retry sync now` menuitem on offline/error, and `Sign out` (`text-accent-hover hover:bg-accent-soft`). Same keyboard pattern as `SaveMenu` (ArrowUp/Down cycling, Escape closes and focuses trigger, outside `pointerdown` closes).
+
+### Auth Screens & First-Login Import (`src/features/auth/`, added 2026-12-29)
+
+- **`LoginScreen` (unauthenticated gate):** centered `bg-paper` page with `max-w-md` `bg-surface` `shadow-card rounded-3xl` card. Accent-soft tile with Pokéball SVG + `Field Guide` wordmark, `font-display` h1 (`Your party, saved to your Google account.`), short cloud privacy intro, full-width `h-12 rounded-xl border-line bg-surface hover:bg-surface-subtle` button with 4-color inline SVG Google **"G"** mark and label `Continue with Google` (busy state shows `Syncing`-style spinner + `Signing in…` and disables only the sign-in button). Errors render inline `<p role="alert">` on `bg-accent-soft text-accent-hover` (5.62:1 AA) — never `window.alert`.
+- **`LoadingScreen`:** calm centered `role="status"` pill on `bg-paper` with accent spinner (`Checking your session…` or `Loading your cloud save…` — no artificial timers).
+- **`SetupScreen` (missing Firebase env outside test):** `bg-surface` card naming the four required `NEXT_PUBLIC_FIREBASE_*` variables and linking conceptually to `README.md` + `.env.local.example` — never falls back to anonymous local storage.
+- **`ImportLocalSaveSheet`:** standard `<Sheet>` (`max-w-md`) with incoming local save summary card (trainer name · level, Pokémon count, Pokédollars) and sticky footer `Start fresh` (secondary) + `Import local save` (primary). Shown only when cloud doc absent, non-empty legacy local save present, and user not yet prompted for that account on that browser.
+
 ### 5.2 `TrainerStrip` (Trainer cover card)
 
 Source: `src/features/session/components/TrainerStrip/index.tsx`. Container: `<section aria-label="Trainer summary" className="rounded-3xl border border-line bg-surface p-4 shadow-card sm:p-5">`.

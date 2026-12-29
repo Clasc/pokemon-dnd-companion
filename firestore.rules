@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One private save document per Google account, keyed by Firebase Auth UID.
+    match /saves/{userId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.userId == userId
+        && request.resource.data.schemaVersion == 2
+        && request.resource.data.data is map
+        && request.resource.data.revision is number
+        && request.resource.data.clientId is string;
+    }
+
+    // Deny everything else by default (PokeAPI cache never leaves localStorage).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

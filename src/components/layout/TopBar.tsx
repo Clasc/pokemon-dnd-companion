@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/utils/cn";
 import { Icon, type IconName } from "@/components/shared/Icon";
 import { SaveMenu } from "./SaveMenu";
+import { AccountMenu } from "./AccountMenu";
 
 const NAV_ITEMS: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/", label: "Session", icon: "pokeball" },
@@ -40,8 +41,9 @@ export function TopBar() {
           </span>
         </Link>
 
-        <div className="col-start-2 row-start-1 justify-self-end sm:order-last">
+        <div className="col-start-2 row-start-1 flex items-center gap-1 justify-self-end sm:order-last">
           <SaveMenu />
+          <AccountMenu />
         </div>
 
         <nav
